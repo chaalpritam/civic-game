@@ -4,6 +4,7 @@ import { Physics } from "@react-three/rapier";
 import { Environment } from "./world/Environment";
 import { Streets } from "./world/Streets";
 import { Buildings } from "./world/Buildings";
+import { StreetProps } from "./world/Props";
 
 export function Scene() {
   return (
@@ -12,6 +13,7 @@ export function Scene() {
       <Physics timeStep={1 / 60} interpolate gravity={[0, -26, 0]}>
         <Streets />
         <Buildings />
+        <StreetProps />
       </Physics>
     </>
   );

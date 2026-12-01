@@ -1,0 +1,111 @@
+"use client";
+
+import { useMemo } from "react";
+import { CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier";
+import { Color } from "three";
+import { CITY, LAYOUT } from "./layout";
+import { InstancedParts, type Part } from "./Instanced";
+
+const BASE = CITY.curb;
+const LEAF_A = new Color("#3d7a36");
+const LEAF_B = new Color("#79a83f");
+
+function streetFurniture() {
+  const poles: Part[] = [];
+  const arms: Part[] = [];
+  const lamps: Part[] = [];
+  for (const l of LAYOUT.lights) {
+    const sx = Math.sin(l.rot);
+    const sz = Math.cos(l.rot);
+    poles.push({ p: [l.x, BASE + 3, l.z], s: [1, 6, 1] });
+    arms.push({ p: [l.x + sx * 0.7, BASE + 5.9, l.z + sz * 0.7], r: [0, l.rot, 0], s: [0.08, 0.08, 1.5] });
+    lamps.push({ p: [l.x + sx * 1.35, BASE + 5.8, l.z + sz * 1.35], r: [0, l.rot, 0], s: [0.34, 0.12, 0.62] });
+  }
+
+  const trunks: Part[] = [];
+  const canopies: Part[] = [];
+  const c = new Color();
+  for (const t of LAYOUT.trees) {
+    const s = t.scale;
+    trunks.push({ p: [t.x, BASE + 1.2 * s, t.z], s: [s, 2.4 * s, s] });
+    const leaf = "#" + c.copy(LEAF_A).lerp(LEAF_B, t.tint).getHexString();
+    canopies.push({ p: [t.x, BASE + 3.3 * s, t.z], s: [2.1 * s, 1.7 * s, 2.1 * s], r: [0, t.tint * 6, 0], c: leaf });
+    canopies.push({ p: [t.x + 0.6 * s, BASE + 4.2 * s, t.z - 0.3 * s], s: [1.3 * s, 1.1 * s, 1.3 * s], r: [0.4, t.tint * 3, 0], c: leaf });
+  }
+
+  // Twin bins: green for wet waste, blue for dry.
+  const bins: Part[] = [];
+  for (const b of LAYOUT.bins) {
+    const tx = Math.cos(b.rot);
+    const tz = -Math.sin(b.rot);
+    bins.push({ p: [b.x - tx * 0.33, BASE + 0.45, b.z - tz * 0.33], r: [0, b.rot, 0], s: [0.6, 0.9, 0.6], c: "#2f9e44" });
+    bins.push({ p: [b.x + tx * 0.33, BASE + 0.45, b.z + tz * 0.33], r: [0, b.rot, 0], s: [0.6, 0.9, 0.6], c: "#1c7ed6" });
+  }
+  return { poles, arms, lamps, trunks, canopies, bins };
+}
+
+export function StreetProps() {
+  const parts = useMemo(() => streetFurniture(), []);
+  return (
+    <group>
+      <InstancedParts parts={parts.poles}>
+        <cylinderGeometry args={[0.07, 0.1, 1, 8]} />
+        <meshStandardMaterial color="#5f6b73" metalness={0.5} roughness={0.5} />
+      </InstancedParts>
+      <InstancedParts parts={parts.arms}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#5f6b73" metalness={0.5} roughness={0.5} />
+      </InstancedParts>
+      <InstancedParts parts={parts.lamps} castShadow={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#fff6dc" emissive="#ffe7a8" emissiveIntensity={0.5} />
+      </InstancedParts>
+      <InstancedParts parts={parts.trunks}>
+        <cylinderGeometry args={[0.14, 0.22, 1, 7]} />
+        <meshStandardMaterial color="#6b4f3a" roughness={1} />
+      </InstancedParts>
+      <InstancedParts parts={parts.canopies}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.9} flatShading />
+      </InstancedParts>
+      <InstancedParts parts={parts.bins}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
+      </InstancedParts>
+
+      {LAYOUT.benches.map((b, i) => (
+        <group key={i} position={[b.x, BASE, b.z]} rotation-y={b.rot}>
+          <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.8, 0.08, 0.5]} />
+            <meshStandardMaterial color="#8a5a3b" />
+          </mesh>
+          <mesh position={[0, 0.78, -0.22]} castShadow>
+            <boxGeometry args={[1.8, 0.45, 0.06]} />
+            <meshStandardMaterial color="#8a5a3b" />
+          </mesh>
+          {[-0.75, 0.75].map((x) => (
+            <mesh key={x} position={[x, 0.22, 0]} castShadow>
+              <boxGeometry args={[0.08, 0.44, 0.45]} />
+              <meshStandardMaterial color="#3a3a3a" metalness={0.4} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      <RigidBody type="fixed" colliders={false}>
+        {LAYOUT.lights.map((l, i) => (
+          <CylinderCollider key={`l${i}`} args={[3, 0.12]} position={[l.x, BASE + 3, l.z]} />
+        ))}
+        {LAYOUT.trees.map((t, i) => (
+          <CylinderCollider key={`t${i}`} args={[1.5, 0.24 * t.scale]} position={[t.x, BASE + 1.5, t.z]} />
+        ))}
+        {LAYOUT.bins.map((b, i) => (
+          <CuboidCollider key={`b${i}`} args={[0.65, 0.45, 0.32]} position={[b.x, BASE + 0.45, b.z]} rotation={[0, b.rot, 0]} />
+        ))}
+        {LAYOUT.benches.map((b, i) => (
+          <CuboidCollider key={`n${i}`} args={[0.9, 0.5, 0.3]} position={[b.x, BASE + 0.5, b.z]} rotation={[0, b.rot, 0]} />
+        ))}
+      </RigidBody>
+    </group>
+  );
+}
