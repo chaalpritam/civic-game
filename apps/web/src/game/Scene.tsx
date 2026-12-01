@@ -5,6 +5,7 @@ import { Environment } from "./world/Environment";
 import { Streets } from "./world/Streets";
 import { Buildings } from "./world/Buildings";
 import { StreetProps, Vehicles } from "./world/Props";
+import { Park } from "./world/Park";
 
 export function Scene() {
   return (
@@ -15,6 +16,7 @@ export function Scene() {
         <Buildings />
         <StreetProps />
         <Vehicles />
+        <Park />
       </Physics>
     </>
   );
