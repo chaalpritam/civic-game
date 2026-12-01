@@ -1,0 +1,34 @@
+import { Vector3 } from "three";
+
+/**
+ * Per-frame mutable game state. Kept outside React and the UI store on purpose:
+ * it changes every frame, and only the simulation and the camera read it.
+ */
+
+export const PITCH_MIN = -0.3;
+export const PITCH_MAX = 1.25;
+
+export type PlayerAction = "idle" | "walk" | "run" | "jump" | "fall" | "interact";
+
+export const runtime = {
+  input: {
+    keys: new Set<string>(),
+    /** performance.now() of the last jump press, for jump buffering. */
+    jumpPressedAt: -Infinity,
+    interactQueued: false,
+  },
+  camera: {
+    yaw: 0,
+    pitch: 0.28,
+  },
+  player: {
+    position: new Vector3(),
+    velocity: new Vector3(),
+    /** Facing angle about y; 0 faces +z. */
+    facing: Math.PI,
+    speed: 0,
+    grounded: true,
+    action: "idle" as PlayerAction,
+    interactUntil: 0,
+  },
+};
