@@ -1,0 +1,21 @@
+import type { Metadata, Viewport } from "next";
+
+export const metadata: Metadata = {
+  title: "CIVIC",
+  description: "A 3D open-world civic game set in a Chennai neighbourhood.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  themeColor: "#000000",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="font-sans antialiased">{children}</body>
+    </html>
+  );
+}
