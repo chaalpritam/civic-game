@@ -1,0 +1,11 @@
+{
+  "name": "civic",
+  "private": true,
+  "packageManager": "pnpm@9.15.2",
+  "scripts": {
+    "dev": "pnpm --filter @civic/web dev",
+    "build": "pnpm --filter @civic/web build",
+    "start": "pnpm --filter @civic/web start",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
