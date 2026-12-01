@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier";
 import { Color } from "three";
-import { CITY, LAYOUT } from "./layout";
+import { CITY, LAYOUT, type Vehicle } from "./layout";
 import { InstancedParts, type Part } from "./Instanced";
 
 const BASE = CITY.curb;
@@ -106,6 +106,99 @@ export function StreetProps() {
           <CuboidCollider key={`n${i}`} args={[0.9, 0.5, 0.3]} position={[b.x, BASE + 0.5, b.z]} rotation={[0, b.rot, 0]} />
         ))}
       </RigidBody>
+    </group>
+  );
+}
+
+function Wheel({ x, z, r = 0.3 }: { x: number; z: number; r?: number }) {
+  return (
+    <mesh position={[x, r, z]} rotation-z={Math.PI / 2} castShadow>
+      <cylinderGeometry args={[r, r, 0.22, 14]} />
+      <meshStandardMaterial color="#1b1b1b" roughness={0.9} />
+    </mesh>
+  );
+}
+
+/** Chennai auto-rickshaw: yellow body, black canopy, three wheels. */
+function AutoRickshaw({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0.62, -0.2]} castShadow receiveShadow>
+        <boxGeometry args={[1.3, 0.55, 2.0]} />
+        <meshStandardMaterial color={color} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.95, 1.05]} castShadow>
+        <boxGeometry args={[0.75, 1.0, 0.45]} />
+        <meshStandardMaterial color={color} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 1.32, 0.95]} rotation-x={-0.35} castShadow>
+        <boxGeometry args={[1.2, 0.05, 0.5]} />
+        <meshStandardMaterial color="#9fc6d6" roughness={0.1} metalness={0.3} transparent opacity={0.6} />
+      </mesh>
+      <mesh position={[0, 1.74, -0.15]} castShadow>
+        <boxGeometry args={[1.42, 0.08, 2.2]} />
+        <meshStandardMaterial color="#141414" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 1.3, -1.15]} castShadow>
+        <boxGeometry args={[1.32, 0.9, 0.08]} />
+        <meshStandardMaterial color="#141414" roughness={0.8} />
+      </mesh>
+      {[-0.62, 0.62].map((x) => (
+        <mesh key={x} position={[x, 1.3, 0.75]}>
+          <cylinderGeometry args={[0.03, 0.03, 0.9, 6]} />
+          <meshStandardMaterial color="#141414" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.85, -0.55]}>
+        <boxGeometry args={[1.1, 0.12, 0.6]} />
+        <meshStandardMaterial color="#2b2b2b" />
+      </mesh>
+      <Wheel x={0} z={1.2} r={0.26} />
+      <Wheel x={-0.6} z={-0.75} r={0.26} />
+      <Wheel x={0.6} z={-0.75} r={0.26} />
+    </group>
+  );
+}
+
+function Car({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.8, 0.62, 4.1]} />
+        <meshStandardMaterial color={color} roughness={0.35} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, 1.18, -0.25]} castShadow>
+        <boxGeometry args={[1.6, 0.55, 2.1]} />
+        <meshStandardMaterial color="#2a3640" roughness={0.15} metalness={0.4} />
+      </mesh>
+      <mesh position={[0, 1.47, -0.25]} castShadow>
+        <boxGeometry args={[1.62, 0.05, 2.0]} />
+        <meshStandardMaterial color={color} roughness={0.35} metalness={0.3} />
+      </mesh>
+      <Wheel x={-0.85} z={1.3} />
+      <Wheel x={0.85} z={1.3} />
+      <Wheel x={-0.85} z={-1.3} />
+      <Wheel x={0.85} z={-1.3} />
+    </group>
+  );
+}
+
+function ParkedVehicle({ v }: { v: Vehicle }) {
+  const size: [number, number, number] = v.kind === "auto" ? [0.72, 0.9, 1.4] : [0.92, 0.75, 2.08];
+  return (
+    <RigidBody type="fixed" colliders={false} position={[v.x, 0, v.z]} rotation={[0, v.rot, 0]}>
+      {v.kind === "auto" ? <AutoRickshaw color={v.color} /> : <Car color={v.color} />}
+      <CuboidCollider args={size} position={[0, size[1], 0]} />
+    </RigidBody>
+  );
+}
+
+export function Vehicles() {
+  return (
+    <group>
+      {LAYOUT.vehicles.map((v, i) => (
+        <ParkedVehicle key={i} v={v} />
+      ))}
     </group>
   );
 }

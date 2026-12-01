@@ -4,7 +4,7 @@ import { Physics } from "@react-three/rapier";
 import { Environment } from "./world/Environment";
 import { Streets } from "./world/Streets";
 import { Buildings } from "./world/Buildings";
-import { StreetProps } from "./world/Props";
+import { StreetProps, Vehicles } from "./world/Props";
 
 export function Scene() {
   return (
@@ -14,6 +14,7 @@ export function Scene() {
         <Streets />
         <Buildings />
         <StreetProps />
+        <Vehicles />
       </Physics>
     </>
   );
