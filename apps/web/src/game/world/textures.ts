@@ -1,0 +1,161 @@
+import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
+
+/**
+ * Procedural textures drawn on canvases, so the prototype ships with no image
+ * assets. Each is created once, on the client, the first time it is used.
+ */
+
+const cache = new Map<string, Texture>();
+
+function canvasTexture(key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): Texture {
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  draw(canvas.getContext("2d")!);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.anisotropy = 8;
+  cache.set(key, tex);
+  return tex;
+}
+
+/** One window bay: 3 m wide, 3.2 m (one floor) tall. Tinted by the wall colour. */
+export function windowTexture() {
+  return canvasTexture("window", 128, 128, (g) => {
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, 128, 128);
+    // Floor slab band.
+    g.fillStyle = "#dedad3";
+    g.fillRect(0, 120, 128, 8);
+    // Sunshade ledge (common on Chennai buildings).
+    g.fillStyle = "#c9c4bb";
+    g.fillRect(24, 22, 80, 6);
+    // Frame and glass.
+    g.fillStyle = "#e9e6e0";
+    g.fillRect(30, 30, 68, 64);
+    const grad = g.createLinearGradient(0, 34, 0, 90);
+    grad.addColorStop(0, "#3b5266");
+    grad.addColorStop(1, "#24313d");
+    g.fillStyle = grad;
+    g.fillRect(34, 34, 60, 56);
+    // Grille.
+    g.strokeStyle = "rgba(230,230,230,0.55)";
+    g.lineWidth = 2;
+    for (let x = 44; x < 94; x += 10) {
+      g.beginPath();
+      g.moveTo(x, 34);
+      g.lineTo(x, 90);
+      g.stroke();
+    }
+    g.fillStyle = "#d0cbc2";
+    g.fillRect(28, 94, 72, 5);
+  });
+}
+
+/** Footpath paver tiles, 1 m per tile. */
+export function paverTexture() {
+  return canvasTexture("paver", 64, 64, (g) => {
+    g.fillStyle = "#cfc6b6";
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#c2b8a6";
+    g.fillRect(0, 0, 32, 32);
+    g.fillRect(32, 32, 32, 32);
+    g.strokeStyle = "#a99f8e";
+    g.lineWidth = 2;
+    g.strokeRect(1, 1, 62, 62);
+  });
+}
+
+/** Asphalt with subtle grain. */
+export function asphaltTexture() {
+  return canvasTexture("asphalt", 256, 256, (g) => {
+    g.fillStyle = "#56595e";
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) {
+      const v = 70 + Math.floor(Math.random() * 40);
+      g.fillStyle = `rgba(${v},${v},${v + 4},0.35)`;
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+  });
+}
+
+/** Grass with a little variation. */
+export function grassTexture() {
+  return canvasTexture("grass", 128, 128, (g) => {
+    g.fillStyle = "#6fa04a";
+    g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = Math.random() < 0.5 ? "rgba(90,140,55,0.6)" : "rgba(130,175,80,0.5)";
+      g.fillRect(Math.random() * 128, Math.random() * 128, 2, 3);
+    }
+  });
+}
+
+/** Red and white "kavi" stripes painted on temple compound walls. */
+export function templeStripeTexture() {
+  return canvasTexture("kavi", 64, 16, (g) => {
+    g.fillStyle = "#f6f1e6";
+    g.fillRect(0, 0, 64, 16);
+    g.fillStyle = "#b5352b";
+    g.fillRect(0, 0, 32, 16);
+  });
+}
+
+export function noticeBoardTexture() {
+  return canvasTexture("notice", 512, 300, (g) => {
+    g.fillStyle = "#1f4d3a";
+    g.fillRect(0, 0, 512, 300);
+    g.strokeStyle = "#c79a52";
+    g.lineWidth = 14;
+    g.strokeRect(7, 7, 498, 286);
+    g.fillStyle = "#f6e7b4";
+    g.font = "bold 40px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.fillText("NOTICE BOARD", 256, 62);
+    g.font = "22px system-ui, sans-serif";
+    g.fillText("Thiru Nagar Residents' Welfare Association", 256, 94);
+    const papers: [number, number, number, string][] = [
+      [40, 120, -0.05, "#fffaf0"],
+      [190, 115, 0.04, "#ffe08a"],
+      [340, 125, -0.03, "#bde0fe"],
+    ];
+    for (const [x, y, r, c] of papers) {
+      g.save();
+      g.translate(x + 65, y + 75);
+      g.rotate(r);
+      g.fillStyle = c;
+      g.fillRect(-65, -75, 130, 150);
+      g.fillStyle = "rgba(0,0,0,0.35)";
+      for (let l = 0; l < 7; l++) g.fillRect(-50, -50 + l * 17, l === 0 ? 70 : 100 - (l % 3) * 12, 5);
+      g.fillStyle = "#d62828";
+      g.beginPath();
+      g.arc(0, -66, 6, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  });
+}
+
+/**
+ * A box whose UVs are in world units divided by the tile size, so a repeating
+ * texture keeps the same scale on boxes of any size. Top and bottom faces keep
+ * 0–1 UVs (they use an untextured material).
+ */
+export function tiledBox(w: number, h: number, d: number, tileW: number, tileH: number) {
+  const geo = new BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  // Face order: +x, -x, +y, -y, +z, -z; four vertices each.
+  const faceWidth = [d, d, w, w, w, w];
+  for (let face = 0; face < 6; face++) {
+    if (face === 2 || face === 3) continue;
+    for (let v = 0; v < 4; v++) {
+      const i = face * 4 + v;
+      uv.setXY(i, (uv.getX(i) * faceWidth[face]) / tileW, (uv.getY(i) * h) / tileH);
+    }
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
