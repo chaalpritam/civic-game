@@ -1,3 +1,5 @@
+import { GameLoader } from "./GameLoader";
+
 export default function Page() {
-  return <main>CIVIC</main>;
+  return <GameLoader />;
 }
