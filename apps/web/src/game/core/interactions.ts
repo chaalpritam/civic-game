@@ -11,19 +11,26 @@ export interface Interactable {
   y: number;
   z: number;
   radius: number;
-  label: string;
+  /** Prompt text. A function lets the prompt reflect current state (e.g. what you are carrying). */
+  label: string | (() => string);
   onInteract: () => void;
+}
+
+export function labelOf(item: Interactable): string {
+  return typeof item.label === "function" ? item.label() : item.label;
 }
 
 export const interactables = new Map<string, Interactable>();
 
-export function useInteractable(item: Interactable) {
+/** Register an interactable while mounted. Pass enabled = false to hide it (e.g. before a mission starts). */
+export function useInteractable(item: Interactable, enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     interactables.set(item.id, item);
     return () => {
       interactables.delete(item.id);
     };
-  }, [item]);
+  }, [item, enabled]);
 }
 
 export function nearestInteractable(x: number, z: number): Interactable | null {

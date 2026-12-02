@@ -13,7 +13,7 @@ import {
 import { MathUtils, PerspectiveCamera, Vector3, type Group } from "three";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
-import { nearestInteractable } from "../core/interactions";
+import { labelOf, nearestInteractable } from "../core/interactions";
 import { SPAWN, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
 
@@ -155,7 +155,7 @@ export function Player() {
         near.onInteract();
       }
     }
-    const prompt = near ? near.label : null;
+    const prompt = near ? labelOf(near) : null;
     const store = useGame.getState();
     if (store.prompt !== prompt) store.setPrompt(prompt);
 
