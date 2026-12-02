@@ -5,12 +5,14 @@ import { useGame, type Toast } from "../core/store";
 import { levelForXp, useProgress, xpForLevel } from "../core/progress";
 import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
+import { MissionTracker } from "./MissionTracker";
 
 export function HUD() {
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
       <Location />
       <XpBar />
+      <MissionTracker />
       <Toasts />
       <BannerView />
       <Prompt />
@@ -148,7 +150,7 @@ function Fps() {
     return () => cancelAnimationFrame(raf);
   }, [show]);
   if (!show) return null;
-  return <span ref={el} className="absolute top-20 right-6 font-mono text-xs text-white/80" />;
+  return <span ref={el} className="absolute right-6 bottom-5 font-mono text-xs text-white/80" />;
 }
 
 function LocklessHint() {
