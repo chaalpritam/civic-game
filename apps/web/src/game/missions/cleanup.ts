@@ -7,8 +7,8 @@ import { useGame } from "../core/store";
  *
  * Meena, a residents' association volunteer, asks the player to collect the
  * litter along Bharathi Street and sort it into wet (green) and dry (blue)
- * bins at the two sorting stations. Pure data and state; the world
- * components read from here.
+ * bins at the two sorting stations. Data, state and the mission's rules live
+ * here; the world components only render and call these functions.
  */
 
 export const CLEANUP_ID = "clean-bharathi";
@@ -103,4 +103,17 @@ export function startCleanup() {
     title: CLEANUP_TITLE,
     detail: "Pick up the litter and sort it: wet in green, dry in blue.",
   });
+}
+
+const XP_PICKUP = 5;
+
+export function pickUp(id: string) {
+  const state = useCleanup.getState();
+  if (state.carried.length >= CARRY_LIMIT) {
+    useGame.getState().notify("Your hands are full. Sort what you're carrying at the bins.", "warn");
+    return;
+  }
+  useCleanup.setState({ collected: [...state.collected, id], carried: [...state.carried, id] });
+  const name = LITTER_TYPES[litterById(id).type].name;
+  useProgress.getState().addXp(XP_PICKUP, `Picked up ${name.toLowerCase()}`);
 }

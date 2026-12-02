@@ -1,7 +1,17 @@
 "use client";
 
+import { useMemo } from "react";
+import { useInteractable } from "../core/interactions";
 import { useProgress } from "../core/progress";
-import { CLEANUP_ID, LITTER, useCleanup, type LitterDef, type LitterType } from "../missions/cleanup";
+import {
+  CLEANUP_ID,
+  LITTER,
+  LITTER_TYPES,
+  pickUp,
+  useCleanup,
+  type LitterDef,
+  type LitterType,
+} from "../missions/cleanup";
 import { groundY } from "./layout";
 import { Diamond } from "./Markers";
 
@@ -85,6 +95,20 @@ function LitterModel({ type }: { type: LitterType }) {
 
 function LitterPiece({ item, active }: { item: LitterDef; active: boolean }) {
   const y = groundY(item.x, item.z);
+  const interactable = useMemo(
+    () => ({
+      id: `litter-${item.id}`,
+      x: item.x,
+      y,
+      z: item.z,
+      radius: 1.6,
+      label: `Pick up ${LITTER_TYPES[item.type].name.toLowerCase()}`,
+      onInteract: () => pickUp(item.id),
+    }),
+    [item, y],
+  );
+  // Litter can only be picked up once Meena has started the mission.
+  useInteractable(interactable, active);
   return (
     <group position={[item.x, y, item.z]}>
       {/* Scaled up from real size so it reads from a third-person camera. */}
