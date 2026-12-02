@@ -13,7 +13,7 @@ import {
 import { MathUtils, PerspectiveCamera, Vector3, type Group } from "three";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
-import { SPAWN } from "../world/layout";
+import { SPAWN, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
 
 const STEP = 1 / 60; // matches <Physics timeStep>
@@ -47,7 +47,7 @@ export function Player() {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
 
   const controller = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
-  const sim = useRef({ vy: 0, coyote: 0, faceTarget: runtime.player.facing });
+  const sim = useRef({ vy: 0, coyote: 0, faceTarget: runtime.player.facing, locateTimer: 0 });
   const cam = useRef({
     follow: new Vector3(),
     distance: CAMERA_DISTANCE,
@@ -142,6 +142,8 @@ export function Player() {
     }
     b.setNextKinematicTranslation(next);
 
+    const store = useGame.getState();
+
     // Animation / network-facing state.
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0.4) s.faceTarget = Math.atan2(v.x, v.z);
@@ -160,6 +162,13 @@ export function Player() {
           : speed > 0.3
             ? "walk"
             : "idle";
+
+    s.locateTimer -= STEP;
+    if (s.locateTimer <= 0) {
+      s.locateTimer = 0.3;
+      const place = locate(next.x, next.z);
+      if (store.location !== place) store.setLocation(place);
+    }
   });
 
   // Camera and model orientation: runs every rendered frame, after physics
