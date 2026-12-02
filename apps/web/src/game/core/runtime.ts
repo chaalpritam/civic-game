@@ -35,6 +35,11 @@ export const runtime = {
   },
 };
 
+// Development aid: inspect or drive runtime state from the browser console.
+if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
+  (window as unknown as { __civic: typeof runtime }).__civic = runtime;
+}
+
 /**
  * The network-facing view of a player. Phase 4 sends this over a native
  * WebSocket; other clients render remote players from it.
