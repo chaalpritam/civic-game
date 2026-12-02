@@ -22,12 +22,15 @@ export interface Settings {
 interface GameStore {
   mode: Mode;
   ready: boolean;
+  /** True when the browser refused pointer lock: play continues with drag-to-look. */
+  lockless: boolean;
   prompt: string | null;
   dialog: Dialog | null;
   location: string;
   settings: Settings;
   setMode: (mode: Mode) => void;
   setReady: (ready: boolean) => void;
+  setLockless: (lockless: boolean) => void;
   setPrompt: (prompt: string | null) => void;
   openDialog: (dialog: Dialog) => void;
   closeDialog: () => void;
@@ -40,12 +43,14 @@ export const useGame = create<GameStore>()(
     (set) => ({
       mode: "title",
       ready: false,
+      lockless: false,
       prompt: null,
       dialog: null,
       location: "",
       settings: { sensitivity: 1, invertY: false, showFps: false },
       setMode: (mode) => set({ mode }),
       setReady: (ready) => set({ ready }),
+      setLockless: (lockless) => set({ lockless }),
       setPrompt: (prompt) => set({ prompt }),
       openDialog: (dialog) => set({ dialog }),
       closeDialog: () => set({ dialog: null }),

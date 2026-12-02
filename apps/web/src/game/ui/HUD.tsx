@@ -13,6 +13,7 @@ export function HUD() {
       <DialogPanel />
       <ControlsHint />
       <Fps />
+      <LocklessHint />
     </div>
   );
 }
@@ -118,4 +119,14 @@ function Fps() {
   }, [show]);
   if (!show) return null;
   return <span ref={el} className="absolute top-5 right-6 font-mono text-xs text-white/80" />;
+}
+
+function LocklessHint() {
+  const lockless = useGame((s) => s.lockless);
+  if (!lockless) return null;
+  return (
+    <div className="absolute top-5 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-xs text-white/85 backdrop-blur">
+      Drag to look · click the world to capture the mouse
+    </div>
+  );
 }

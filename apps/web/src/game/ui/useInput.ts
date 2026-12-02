@@ -17,10 +17,16 @@ function enterPlay() {
   if (g.mode !== "playing") g.setMode("playing");
 }
 
-/** Lock the pointer and enter play; stay on the pause menu if the browser refuses. */
+/**
+ * Lock the pointer and enter play. If the browser refuses the lock (embedded
+ * or unfocused tabs, some privacy settings), play continues with drag-to-look.
+ */
 export async function resumeGame() {
   const ok = await requestLock();
-  if (!ok) useGame.getState().setMode("paused");
+  if (!ok) {
+    useGame.getState().setLockless(true);
+    enterPlay();
+  }
 }
 
 /**
@@ -71,7 +77,7 @@ export function useInput() {
     const onMouseMove = (e: MouseEvent) => {
       const g = useGame.getState();
       if (g.mode !== "playing") return;
-      if (!isLocked()) return;
+      if (!isLocked() && !(g.lockless && e.buttons & 1)) return;
       const s = g.settings.sensitivity * 0.0022;
       const cam = runtime.camera;
       cam.yaw -= e.movementX * s;
@@ -82,6 +88,7 @@ export function useInput() {
     const onLockChange = () => {
       const g = useGame.getState();
       if (isLocked()) {
+        g.setLockless(false);
         enterPlay();
       } else if (g.mode === "playing") {
         keys.clear();
@@ -89,13 +96,23 @@ export function useInput() {
       }
     };
 
+    // In drag-to-look mode, a click on the world retries capturing the mouse.
+    const onPointerDown = (e: PointerEvent) => {
+      const g = useGame.getState();
+      if (g.mode === "playing" && g.lockless && e.target instanceof HTMLCanvasElement) {
+        void requestLock().then((ok) => ok && g.setLockless(false));
+      }
+    };
+
     window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener("pointerlockchange", onLockChange);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("mousemove", onMouseMove);
