@@ -12,6 +12,7 @@ import { Temple } from "./world/Temple";
 import { NoticeBoard } from "./world/NoticeBoard";
 import { FocusMarker } from "./world/FocusMarker";
 import { Player } from "./player/Player";
+import { Pedestrians } from "./npc/Pedestrians";
 
 function ReadySignal() {
   useEffect(() => {
@@ -33,6 +34,7 @@ export function Scene() {
         <Temple />
         <NoticeBoard />
         <FocusMarker />
+        <Pedestrians />
         <Player />
         <ReadySignal />
       </Physics>
