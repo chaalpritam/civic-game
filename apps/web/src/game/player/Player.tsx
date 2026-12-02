@@ -1,0 +1,207 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import {
+  CapsuleCollider,
+  RigidBody,
+  useBeforePhysicsStep,
+  useRapier,
+  type RapierCollider,
+  type RapierRigidBody,
+} from "@react-three/rapier";
+import { MathUtils, PerspectiveCamera, Vector3, type Group } from "three";
+import { runtime } from "../core/runtime";
+import { useGame } from "../core/store";
+import { SPAWN } from "../world/layout";
+import { CharacterModel } from "./CharacterModel";
+
+const STEP = 1 / 60; // matches <Physics timeStep>
+const WALK_SPEED = 3.8;
+const RUN_SPEED = 7.6;
+const GRAVITY = 26;
+const JUMP_VELOCITY = 8.6;
+const COYOTE_TIME = 0.12;
+const JUMP_BUFFER_MS = 150;
+
+const CAPSULE_HALF = 0.5;
+const CAPSULE_RADIUS = 0.35;
+const FOOT_OFFSET = CAPSULE_HALF + CAPSULE_RADIUS;
+
+const CAMERA_DISTANCE = 5.2;
+const CAMERA_HEIGHT = 0.7; // look-at point above the capsule centre
+
+const follow = new Vector3();
+
+function lerpAngle(a: number, b: number, t: number) {
+  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + d * t;
+}
+
+export function Player() {
+  const body = useRef<RapierRigidBody>(null);
+  const collider = useRef<RapierCollider>(null);
+  const visual = useRef<Group>(null);
+  const model = useRef<Group>(null);
+  const { world } = useRapier();
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+
+  const controller = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
+  const sim = useRef({ vy: 0, coyote: 0, faceTarget: runtime.player.facing });
+  const cam = useRef({
+    follow: new Vector3(),
+    distance: CAMERA_DISTANCE,
+    initialised: false,
+  });
+
+  useEffect(() => {
+    const c = world.createCharacterController(0.02);
+    c.enableAutostep(0.35, 0.15, false);
+    c.enableSnapToGround(0.35);
+    c.setMaxSlopeClimbAngle(MathUtils.degToRad(50));
+    c.setMinSlopeSlideAngle(MathUtils.degToRad(35));
+    c.setSlideEnabled(true);
+    controller.current = c;
+    return () => {
+      world.removeCharacterController(c);
+      controller.current = null;
+    };
+  }, [world]);
+
+  // Simulation: runs once per fixed physics step.
+  useBeforePhysicsStep(() => {
+    const c = controller.current;
+    const b = body.current;
+    const col = collider.current;
+    if (!c || !b || !col) return;
+
+    const { mode, dialog } = useGame.getState();
+    const active = mode === "playing" && !dialog;
+    const p = runtime.player;
+    const s = sim.current;
+    const keys = runtime.input.keys;
+    const now = performance.now();
+    const interacting = now < p.interactUntil;
+
+    // Input → wish direction, relative to where the camera looks.
+    let ix = 0;
+    let iz = 0;
+    if (active && !interacting) {
+      if (keys.has("KeyW") || keys.has("ArrowUp")) iz += 1;
+      if (keys.has("KeyS") || keys.has("ArrowDown")) iz -= 1;
+      if (keys.has("KeyD") || keys.has("ArrowRight")) ix += 1;
+      if (keys.has("KeyA") || keys.has("ArrowLeft")) ix -= 1;
+    }
+    const yaw = runtime.camera.yaw;
+    let wx = -Math.sin(yaw) * iz + Math.cos(yaw) * ix;
+    let wz = -Math.cos(yaw) * iz - Math.sin(yaw) * ix;
+    const len = Math.hypot(wx, wz);
+    if (len > 0) {
+      wx /= len;
+      wz /= len;
+    }
+    const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    const targetSpeed = len > 0 ? (sprint ? RUN_SPEED : WALK_SPEED) : 0;
+
+    const v = p.velocity;
+    const accel = 1 - Math.exp(-(p.grounded ? 14 : 2.5) * STEP);
+    v.x += (wx * targetSpeed - v.x) * accel;
+    v.z += (wz * targetSpeed - v.z) * accel;
+
+    // Vertical: coyote time, jump buffering, gravity.
+    s.coyote = p.grounded ? COYOTE_TIME : s.coyote - STEP;
+    const wantsJump = active && !interacting && now - runtime.input.jumpPressedAt < JUMP_BUFFER_MS;
+    if (wantsJump && s.coyote > 0) {
+      s.vy = JUMP_VELOCITY;
+      s.coyote = 0;
+      runtime.input.jumpPressedAt = -Infinity;
+    } else if (p.grounded && s.vy <= 0) {
+      s.vy = -2;
+    } else {
+      s.vy = Math.max(s.vy - GRAVITY * STEP, -45);
+    }
+
+    const desired = { x: v.x * STEP, y: s.vy * STEP, z: v.z * STEP };
+    c.computeColliderMovement(col, desired);
+    const m = c.computedMovement();
+    const grounded = c.computedGrounded() && s.vy <= 0;
+
+    if (s.vy > 0 && m.y < desired.y * 0.5) s.vy = 0; // bumped head
+    // Don't build up speed while pushing into a wall.
+    if (Math.abs(m.x) < Math.abs(desired.x)) v.x = m.x / STEP;
+    if (Math.abs(m.z) < Math.abs(desired.z)) v.z = m.z / STEP;
+
+    const t = b.translation();
+    let next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
+    if (next.y < -15) {
+      next = { ...SPAWN };
+      v.set(0, 0, 0);
+      s.vy = 0;
+      b.setTranslation(next, true);
+    }
+    b.setNextKinematicTranslation(next);
+
+    // Animation / network-facing state.
+    const speed = Math.hypot(v.x, v.z);
+    if (speed > 0.4) s.faceTarget = Math.atan2(v.x, v.z);
+    p.facing = lerpAngle(p.facing, s.faceTarget, 1 - Math.exp(-14 * STEP));
+    p.position.set(next.x, next.y - FOOT_OFFSET, next.z);
+    p.speed = grounded ? speed : 0;
+    p.grounded = grounded;
+    p.action = interacting
+      ? "interact"
+      : !grounded
+        ? s.vy > 0
+          ? "jump"
+          : "fall"
+        : speed > WALK_SPEED + 0.6
+          ? "run"
+          : speed > 0.3
+            ? "walk"
+            : "idle";
+  });
+
+  // Camera and model orientation: runs every rendered frame, after physics
+  // has written the interpolated body transform.
+  useFrame((_, delta) => {
+    const g = visual.current;
+    const b = body.current;
+    if (!g || !b) return;
+    const dt = Math.min(delta, 0.1);
+    const k = cam.current;
+
+    if (model.current) model.current.rotation.y = runtime.player.facing;
+
+    g.getWorldPosition(follow);
+    follow.y += CAMERA_HEIGHT;
+    if (!k.initialised) {
+      k.follow.copy(follow);
+      k.initialised = true;
+    } else {
+      k.follow.lerp(follow, 1 - Math.exp(-22 * dt));
+    }
+
+    const { yaw, pitch } = runtime.camera;
+    const dir = { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) };
+
+    camera.position.set(k.follow.x + dir.x * k.distance, k.follow.y + dir.y * k.distance, k.follow.z + dir.z * k.distance);
+    camera.lookAt(k.follow);
+  });
+
+  return (
+    <RigidBody
+      ref={body}
+      type="kinematicPosition"
+      colliders={false}
+      position={[SPAWN.x, SPAWN.y, SPAWN.z]}
+      enabledRotations={[false, false, false]}
+    >
+      <CapsuleCollider ref={collider} args={[CAPSULE_HALF, CAPSULE_RADIUS]} />
+      <group ref={visual}>
+        <group ref={model} position={[0, -FOOT_OFFSET, 0]}>
+          <CharacterModel />
+        </group>
+      </group>
+    </RigidBody>
+  );
+}
