@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame, type Toast } from "../core/store";
+import { levelForXp, useProgress, xpForLevel } from "../core/progress";
 import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
 
@@ -9,6 +10,7 @@ export function HUD() {
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
       <Location />
+      <XpBar />
       <Toasts />
       <BannerView />
       <Prompt />
@@ -28,6 +30,32 @@ function Location() {
       <p key={location} className="animate-[fadeIn_0.4s_ease-out] text-lg font-bold">
         {location}
       </p>
+    </div>
+  );
+}
+
+function XpBar() {
+  const xp = useProgress((s) => s.xp);
+  const level = levelForXp(xp);
+  const floor = xpForLevel(level);
+  const ceil = xpForLevel(level + 1);
+  const pct = ((xp - floor) / (ceil - floor)) * 100;
+  return (
+    <div className="absolute top-5 right-6 flex items-center gap-3 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
+      <div className="text-right">
+        <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/20">
+          <div className="h-full rounded-full bg-amber-400 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1 font-mono text-[11px] text-white/75">
+          {xp} / {ceil} XP
+        </p>
+      </div>
+      <div className="flex h-11 w-11 flex-col items-center justify-center rounded-full border-2 border-amber-400 bg-black/50 leading-none">
+        <span className="text-[8px] font-bold tracking-widest text-amber-300">LVL</span>
+        <span key={level} className="animate-[fadeIn_0.4s] text-lg font-black">
+          {level}
+        </span>
+      </div>
     </div>
   );
 }
@@ -120,7 +148,7 @@ function Fps() {
     return () => cancelAnimationFrame(raf);
   }, [show]);
   if (!show) return null;
-  return <span ref={el} className="absolute top-5 right-6 font-mono text-xs text-white/80" />;
+  return <span ref={el} className="absolute top-20 right-6 font-mono text-xs text-white/80" />;
 }
 
 function LocklessHint() {
