@@ -43,7 +43,7 @@ export function Player() {
   const collider = useRef<RapierCollider>(null);
   const visual = useRef<Group>(null);
   const model = useRef<Group>(null);
-  const { world } = useRapier();
+  const { world, rapier } = useRapier();
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
 
   const controller = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
@@ -52,6 +52,7 @@ export function Player() {
     follow: new Vector3(),
     distance: CAMERA_DISTANCE,
     initialised: false,
+    ray: new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }),
   });
 
   useEffect(() => {
@@ -183,6 +184,13 @@ export function Player() {
 
     const { yaw, pitch } = runtime.camera;
     const dir = { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) };
+
+    // Keep the camera out of walls: pull it in to the first hit behind the player.
+    k.ray.origin = { x: k.follow.x, y: k.follow.y, z: k.follow.z };
+    k.ray.dir = dir;
+    const hit = world.castRay(k.ray, CAMERA_DISTANCE + 0.3, true, undefined, undefined, undefined, b);
+    const allowed = hit ? Math.max(0.6, hit.timeOfImpact - 0.3) : CAMERA_DISTANCE;
+    k.distance = allowed < k.distance ? allowed : k.distance + (allowed - k.distance) * (1 - Math.exp(-4 * dt));
 
     camera.position.set(k.follow.x + dir.x * k.distance, k.follow.y + dir.y * k.distance, k.follow.z + dir.z * k.distance);
     camera.lookAt(k.follow);
