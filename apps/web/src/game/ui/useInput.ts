@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect } from "react";
+import { PITCH_MAX, PITCH_MIN, runtime } from "../core/runtime";
+import { useGame } from "../core/store";
+import { isLocked, requestLock } from "../core/pointerLock";
+
+/** Starting camera heading when play begins: looking into the park, notice board in view. */
+const START_YAW = 0.35;
+
+function enterPlay() {
+  const g = useGame.getState();
+  if (g.mode === "title") {
+    runtime.camera.yaw = START_YAW;
+    runtime.camera.pitch = 0.28;
+  }
+  if (g.mode !== "playing") g.setMode("playing");
+}
+
+/** Lock the pointer and enter play; stay on the pause menu if the browser refuses. */
+export async function resumeGame() {
+  const ok = await requestLock();
+  if (!ok) useGame.getState().setMode("paused");
+}
+
+/**
+ * Desktop input: keys, mouse look, pointer lock and the screen state machine
+ * (title → playing ⇄ paused).
+ */
+export function useInput() {
+  useEffect(() => {
+    const { keys } = runtime.input;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const g = useGame.getState();
+
+      if (e.code === "Escape") {
+        // While locked the browser consumes Escape and fires pointerlockchange.
+        if (g.mode === "playing" && !isLocked()) g.setMode("paused");
+        return;
+      }
+
+      if (g.mode !== "playing") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!e.repeat) runtime.input.jumpPressedAt = performance.now();
+      }
+      keys.add(e.code);
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
+    const onBlur = () => keys.clear();
+
+    const onMouseMove = (e: MouseEvent) => {
+      const g = useGame.getState();
+      if (g.mode !== "playing") return;
+      if (!isLocked()) return;
+      const s = g.settings.sensitivity * 0.0022;
+      const cam = runtime.camera;
+      cam.yaw -= e.movementX * s;
+      cam.pitch += e.movementY * s * (g.settings.invertY ? -1 : 1);
+      cam.pitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, cam.pitch));
+    };
+
+    const onLockChange = () => {
+      const g = useGame.getState();
+      if (isLocked()) {
+        enterPlay();
+      } else if (g.mode === "playing") {
+        keys.clear();
+        g.setMode("paused");
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("pointerlockchange", onLockChange);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("pointerlockchange", onLockChange);
+    };
+  }, []);
+}

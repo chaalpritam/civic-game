@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Scene } from "./Scene";
+import { Overlay } from "./ui/Overlay";
 
 export default function Game() {
   return (
@@ -19,6 +20,7 @@ export default function Game() {
           </Suspense>
         </Canvas>
       </div>
+      <Overlay />
     </main>
   );
 }
