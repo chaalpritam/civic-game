@@ -32,3 +32,26 @@ export const runtime = {
     interactUntil: 0,
   },
 };
+
+/**
+ * The network-facing view of a player. Phase 4 sends this over a native
+ * WebSocket; other clients render remote players from it.
+ */
+export interface PlayerSnapshot {
+  id: string;
+  t: number;
+  p: [number, number, number];
+  facing: number;
+  action: PlayerAction;
+}
+
+export function localSnapshot(id: string): PlayerSnapshot {
+  const p = runtime.player;
+  return {
+    id,
+    t: performance.now(),
+    p: [p.position.x, p.position.y, p.position.z],
+    facing: p.facing,
+    action: p.action,
+  };
+}
