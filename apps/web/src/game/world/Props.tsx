@@ -27,10 +27,12 @@ function streetFurniture() {
   const c = new Color();
   for (const t of LAYOUT.trees) {
     const s = t.scale;
-    trunks.push({ p: [t.x, BASE + 1.2 * s, t.z], s: [s, 2.4 * s, s] });
+    // Tall trunks and high canopies (like Chennai's rain trees) keep the
+    // third-person camera below the leaves when walking the footpaths.
+    trunks.push({ p: [t.x, BASE + 2.3 * s, t.z], s: [s * 1.1, 4.6 * s, s * 1.1] });
     const leaf = "#" + c.copy(LEAF_A).lerp(LEAF_B, t.tint).getHexString();
-    canopies.push({ p: [t.x, BASE + 3.3 * s, t.z], s: [2.1 * s, 1.7 * s, 2.1 * s], r: [0, t.tint * 6, 0], c: leaf });
-    canopies.push({ p: [t.x + 0.6 * s, BASE + 4.2 * s, t.z - 0.3 * s], s: [1.3 * s, 1.1 * s, 1.3 * s], r: [0.4, t.tint * 3, 0], c: leaf });
+    canopies.push({ p: [t.x, BASE + 5.5 * s, t.z], s: [2.6 * s, 1.5 * s, 2.6 * s], r: [0, t.tint * 6, 0], c: leaf });
+    canopies.push({ p: [t.x + 0.7 * s, BASE + 6.4 * s, t.z - 0.4 * s], s: [1.6 * s, 1.1 * s, 1.6 * s], r: [0.4, t.tint * 3, 0], c: leaf });
   }
 
   // Twin bins: green for wet waste, blue for dry.
@@ -97,7 +99,7 @@ export function StreetProps() {
           <CylinderCollider key={`l${i}`} args={[3, 0.12]} position={[l.x, BASE + 3, l.z]} />
         ))}
         {LAYOUT.trees.map((t, i) => (
-          <CylinderCollider key={`t${i}`} args={[1.5, 0.24 * t.scale]} position={[t.x, BASE + 1.5, t.z]} />
+          <CylinderCollider key={`t${i}`} args={[2.3, 0.26 * t.scale]} position={[t.x, BASE + 2.3, t.z]} />
         ))}
         {LAYOUT.bins.map((b, i) => (
           <CuboidCollider key={`b${i}`} args={[0.65, 0.45, 0.32]} position={[b.x, BASE + 0.45, b.z]} rotation={[0, b.rot, 0]} />
