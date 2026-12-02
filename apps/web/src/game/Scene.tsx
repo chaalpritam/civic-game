@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { Physics } from "@react-three/rapier";
+import { useGame } from "./core/store";
 import { Environment } from "./world/Environment";
 import { Streets } from "./world/Streets";
 import { Buildings } from "./world/Buildings";
@@ -9,6 +11,13 @@ import { Park } from "./world/Park";
 import { Temple } from "./world/Temple";
 import { NoticeBoard } from "./world/NoticeBoard";
 import { Player } from "./player/Player";
+
+function ReadySignal() {
+  useEffect(() => {
+    useGame.getState().setReady(true);
+  }, []);
+  return null;
+}
 
 export function Scene() {
   return (
@@ -23,6 +32,7 @@ export function Scene() {
         <Temple />
         <NoticeBoard />
         <Player />
+        <ReadySignal />
       </Physics>
     </>
   );
