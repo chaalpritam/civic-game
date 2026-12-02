@@ -12,6 +12,7 @@ import { Temple } from "./world/Temple";
 import { NoticeBoard } from "./world/NoticeBoard";
 import { FocusMarker } from "./world/FocusMarker";
 import { Litter } from "./world/Litter";
+import { StreetGrime } from "./world/StreetGrime";
 import { Player } from "./player/Player";
 import { Pedestrians } from "./npc/Pedestrians";
 
@@ -34,6 +35,7 @@ export function Scene() {
         <Park />
         <Temple />
         <NoticeBoard />
+        <StreetGrime />
         <Litter />
         <FocusMarker />
         <Pedestrians />
