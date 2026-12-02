@@ -146,6 +146,25 @@ export function deposit(bin: WasteKind) {
     ui.notify(`${type.name} is ${type.kind} waste. It goes in the ${BIN_NAME[type.kind]}.`, "warn");
     return;
   }
-  useCleanup.setState({ carried: state.carried.slice(1), sorted: state.sorted + 1 });
+  const sorted = state.sorted + 1;
+  useCleanup.setState({ carried: state.carried.slice(1), sorted });
   useProgress.getState().addXp(XP_SORT, `${type.name} sorted`);
+  if (sorted === LITTER.length) completeCleanup();
+}
+
+const XP_COMPLETE = 100;
+const XP_PERFECT = 50;
+
+function completeCleanup() {
+  const progress = useProgress.getState();
+  const { mistakes } = useCleanup.getState();
+  progress.setMission(CLEANUP_ID, "complete");
+  progress.setWorld({ bharathiClean: true });
+  useGame.getState().showBanner({
+    kicker: "Mission complete",
+    title: CLEANUP_TITLE,
+    detail: mistakes === 0 ? "Perfect sorting! Bharathi Street is spotless." : "Bharathi Street is clean again.",
+  });
+  progress.addXp(XP_COMPLETE, "Street cleaned");
+  if (mistakes === 0) progress.addXp(XP_PERFECT, "Perfect sorting bonus");
 }
