@@ -14,6 +14,7 @@ import { FocusMarker } from "./world/FocusMarker";
 import { Litter } from "./world/Litter";
 import { StreetGrime } from "./world/StreetGrime";
 import { SortingStations } from "./world/SortingStations";
+import { CleanStreet } from "./world/CleanStreet";
 import { Player } from "./player/Player";
 import { Pedestrians } from "./npc/Pedestrians";
 import { Meena } from "./npc/Meena";
@@ -39,6 +40,7 @@ export function Scene() {
         <NoticeBoard />
         <StreetGrime />
         <SortingStations />
+        <CleanStreet />
         <Litter />
         <FocusMarker />
         <Pedestrians />

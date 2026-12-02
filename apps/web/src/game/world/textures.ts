@@ -210,3 +210,42 @@ export function stationSignTexture() {
     g.fillText("plastic, paper, cans", 128, 164);
   });
 }
+
+/** Rice-flour kolam drawn on a transparent canvas, for the clean street's footpath. */
+export function kolamTexture() {
+  return canvasTexture("kolam", 256, 256, (g) => {
+    g.clearRect(0, 0, 256, 256);
+    g.strokeStyle = "#ffffff";
+    g.fillStyle = "#ffffff";
+    g.lineWidth = 4;
+    g.lineCap = "round";
+    const c = 128;
+    // Pulli (dot grid) in a diamond.
+    const step = 26;
+    for (let i = -3; i <= 3; i++) {
+      for (let j = -3; j <= 3; j++) {
+        if (Math.abs(i) + Math.abs(j) > 3) continue;
+        g.beginPath();
+        g.arc(c + i * step, c + j * step, 3.5, 0, Math.PI * 2);
+        g.fill();
+        g.beginPath();
+        g.arc(c + i * step, c + j * step, 11, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    // Outer diamond and petals.
+    g.beginPath();
+    g.moveTo(c, c - 4.4 * step);
+    g.lineTo(c + 4.4 * step, c);
+    g.lineTo(c, c + 4.4 * step);
+    g.lineTo(c - 4.4 * step, c);
+    g.closePath();
+    g.stroke();
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      g.beginPath();
+      g.ellipse(c + Math.cos(a) * 92, c + Math.sin(a) * 92, 16, 7, a, 0, Math.PI * 2);
+      g.stroke();
+    }
+  });
+}
