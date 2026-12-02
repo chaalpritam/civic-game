@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { PITCH_MAX, PITCH_MIN, runtime } from "../core/runtime";
 import { useGame } from "../core/store";
-import { isLocked, requestLock } from "../core/pointerLock";
+import { isLocked, releaseLock, requestLock } from "../core/pointerLock";
 
 /** Starting camera heading when play begins: looking into the park, notice board in view. */
 const START_YAW = 0.35;
@@ -25,7 +25,7 @@ export async function resumeGame() {
 
 /**
  * Desktop input: keys, mouse look, pointer lock and the screen state machine
- * (title → playing ⇄ paused).
+ * (title → playing ⇄ paused / map).
  */
 export function useInput() {
   useEffect(() => {
@@ -34,9 +34,22 @@ export function useInput() {
     const onKeyDown = (e: KeyboardEvent) => {
       const g = useGame.getState();
 
+      if (e.code === "Tab") {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (g.mode === "playing") {
+          g.setMode("map");
+          keys.clear();
+          releaseLock();
+        } else if (g.mode === "map") {
+          void resumeGame();
+        }
+        return;
+      }
+
       if (e.code === "Escape") {
         // While locked the browser consumes Escape and fires pointerlockchange.
-        if (g.mode === "playing" && !isLocked()) g.setMode("paused");
+        if (g.mode === "map" || (g.mode === "playing" && !isLocked())) g.setMode("paused");
         return;
       }
 

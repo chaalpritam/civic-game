@@ -2,6 +2,7 @@
 
 import { useGame } from "../core/store";
 import { HUD } from "./HUD";
+import { MapOverlay } from "./MapOverlay";
 import { PauseMenu } from "./PauseMenu";
 import { TitleScreen } from "./TitleScreen";
 import { useInput } from "./useInput";
@@ -14,6 +15,7 @@ export function Overlay() {
       {mode !== "title" && <HUD />}
       {mode === "title" && <TitleScreen />}
       {mode === "paused" && <PauseMenu />}
+      {mode === "map" && <MapOverlay />}
     </>
   );
 }
