@@ -17,6 +17,11 @@ export interface Outfit {
   skin: string;
   hair: string;
   shoes: string;
+  /** Ankle-length lower garment: a saree, or a veshti/lungi. */
+  skirt?: string;
+  /** Saree pallu draped diagonally across the torso. */
+  drape?: string;
+  bun?: boolean;
 }
 
 const DEFAULT_OUTFIT: Outfit = {
@@ -48,7 +53,8 @@ export function CharacterModel({ anim = localAnim, outfit = DEFAULT_OUTFIT }: { 
     const dt = Math.min(delta, 0.1);
     const a = anim();
     const t = state.clock.elapsedTime;
-    const move = MathUtils.clamp(a.speed / 3.8, 0, 1);
+    // Full stride from 2 m/s, so strolling pedestrians still swing their limbs.
+    const move = MathUtils.clamp(a.speed / 2, 0, 1);
     const run = MathUtils.clamp((a.speed - 3.8) / 3.8, 0, 1);
     if (a.grounded) phase.current += dt * (4 + a.speed * 1.35) * (move > 0.05 ? 1 : 0);
 
@@ -127,6 +133,13 @@ export function CharacterModel({ anim = localAnim, outfit = DEFAULT_OUTFIT }: { 
         </group>
       ))}
 
+      {outfit.skirt && (
+        <mesh position={[0, 0.43, 0]} castShadow>
+          <cylinderGeometry args={[0.2, 0.27, 0.8, 10]} />
+          <meshStandardMaterial color={outfit.skirt} roughness={0.85} />
+        </mesh>
+      )}
+
       <group ref={torso} position={[0, 0.8, 0]}>
         {/* Kurta: chest and a flared hem over the hips */}
         <mesh position={[0, 0.33, 0]} castShadow>
@@ -137,6 +150,12 @@ export function CharacterModel({ anim = localAnim, outfit = DEFAULT_OUTFIT }: { 
           <boxGeometry args={[0.48, 0.24, 0.28]} />
           <meshStandardMaterial color={outfit.top} roughness={0.85} />
         </mesh>
+        {outfit.drape && (
+          <mesh position={[0, 0.33, 0.01]} rotation-z={0.55} castShadow>
+            <boxGeometry args={[0.13, 0.72, 0.27]} />
+            <meshStandardMaterial color={outfit.drape} roughness={0.85} />
+          </mesh>
+        )}
         <group ref={head} position={[0, 0.66, 0]}>
           <mesh position={[0, 0.14, 0]} castShadow>
             <boxGeometry args={[0.24, 0.27, 0.24]} />
@@ -150,6 +169,12 @@ export function CharacterModel({ anim = localAnim, outfit = DEFAULT_OUTFIT }: { 
             <boxGeometry args={[0.26, 0.2, 0.04]} />
             <meshStandardMaterial color={outfit.hair} roughness={1} />
           </mesh>
+          {outfit.bun && (
+            <mesh position={[0, 0.2, -0.16]} castShadow>
+              <sphereGeometry args={[0.08, 8, 6]} />
+              <meshStandardMaterial color={outfit.hair} roughness={1} />
+            </mesh>
+          )}
           {[-0.055, 0.055].map((x) => (
             <mesh key={x} position={[x, 0.17, 0.121]}>
               <boxGeometry args={[0.035, 0.035, 0.01]} />
