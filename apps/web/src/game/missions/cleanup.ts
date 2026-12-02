@@ -1,0 +1,91 @@
+import { create } from "zustand";
+
+/**
+ * Mission 1: Clean up Bharathi Street.
+ *
+ * Meena, a residents' association volunteer, asks the player to collect the
+ * litter along Bharathi Street and sort it into wet (green) and dry (blue)
+ * bins at the two sorting stations. Pure data and state; the world
+ * components read from here.
+ */
+
+export const CLEANUP_ID = "clean-bharathi";
+export const CLEANUP_TITLE = "Clean up Bharathi Street";
+export const CARRY_LIMIT = 4;
+
+export type WasteKind = "wet" | "dry";
+export type LitterType = "bottle" | "packet" | "cup" | "can" | "peel" | "coconut" | "leaf" | "food";
+
+export const LITTER_TYPES: Record<LitterType, { name: string; kind: WasteKind }> = {
+  bottle: { name: "Plastic bottle", kind: "dry" },
+  packet: { name: "Chips packet", kind: "dry" },
+  cup: { name: "Paper cup", kind: "dry" },
+  can: { name: "Soda can", kind: "dry" },
+  peel: { name: "Banana peel", kind: "wet" },
+  coconut: { name: "Coconut shell", kind: "wet" },
+  leaf: { name: "Banana-leaf plate", kind: "wet" },
+  food: { name: "Leftover food", kind: "wet" },
+};
+
+export interface LitterDef {
+  id: string;
+  type: LitterType;
+  x: number;
+  z: number;
+  rot: number;
+}
+
+/** Litter along both footpaths and gutters of Bharathi Street (the road at z = 25). */
+export const LITTER: LitterDef[] = [
+  { id: "l1", type: "bottle", x: -1.0, z: 19.0, rot: 0.4 },
+  { id: "l2", type: "peel", x: 5.5, z: 17.7, rot: 1.2 },
+  { id: "l3", type: "packet", x: -9, z: 18.8, rot: 2.1 },
+  { id: "l4", type: "cup", x: 17.5, z: 18.2, rot: 0.2 },
+  { id: "l5", type: "coconut", x: -35, z: 18.6, rot: 0.9 },
+  { id: "l6", type: "can", x: 38, z: 18.4, rot: 2.8 },
+  { id: "l7", type: "leaf", x: 3, z: 31.6, rot: 0.6 },
+  { id: "l8", type: "bottle", x: -16, z: 31.5, rot: 1.9 },
+  { id: "l9", type: "food", x: 11, z: 32.2, rot: 0.3 },
+  { id: "l10", type: "packet", x: -42, z: 31.4, rot: 1.4 },
+  { id: "l11", type: "peel", x: -20.5, z: 29.3, rot: 2.4 },
+  { id: "l12", type: "coconut", x: 27, z: 20.8, rot: 0.7 },
+];
+
+export interface Station {
+  id: string;
+  /** Bins face +z, toward Bharathi Street. */
+  wet: { x: number; z: number };
+  dry: { x: number; z: number };
+  sign: { x: number; z: number };
+}
+
+export const STATIONS: Station[] = [
+  { id: "east", wet: { x: 10.6, z: 17.45 }, dry: { x: 12.4, z: 17.45 }, sign: { x: 15.6, z: 17.4 } },
+  { id: "west", wet: { x: -40.9, z: 17.45 }, dry: { x: -39.1, z: 17.45 }, sign: { x: -43.8, z: 17.4 } },
+];
+
+/** Meena stands by the east station, facing the street. */
+export const MEENA = { x: 8.6, z: 17.6, rot: 0 };
+
+/** The overflowing heap in the gutter that the clean-up removes. */
+export const HEAP = { x: -5, z: 20.9 };
+
+interface CleanupStore {
+  /** Litter ids picked up (carried or already sorted). */
+  collected: string[];
+  /** Litter ids in hand, oldest first: the first one is dropped next. */
+  carried: string[];
+  sorted: number;
+  mistakes: number;
+}
+
+export const useCleanup = create<CleanupStore>()(() => ({
+  collected: [],
+  carried: [],
+  sorted: 0,
+  mistakes: 0,
+}));
+
+export function litterById(id: string) {
+  return LITTER.find((l) => l.id === id)!;
+}
