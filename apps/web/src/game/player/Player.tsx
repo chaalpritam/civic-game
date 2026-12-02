@@ -169,9 +169,11 @@ export function Player() {
     const b = body.current;
     if (!g || !b) return;
     const dt = Math.min(delta, 0.1);
+    const mode = useGame.getState().mode;
     const k = cam.current;
 
     if (model.current) model.current.rotation.y = runtime.player.facing;
+    if (mode === "title") runtime.camera.yaw += dt * 0.12; // slow showcase orbit
 
     g.getWorldPosition(follow);
     follow.y += CAMERA_HEIGHT;
@@ -194,6 +196,13 @@ export function Player() {
 
     camera.position.set(k.follow.x + dir.x * k.distance, k.follow.y + dir.y * k.distance, k.follow.z + dir.z * k.distance);
     camera.lookAt(k.follow);
+
+    // A touch of FOV kick when sprinting.
+    const targetFov = runtime.player.action === "run" ? 72 : 65;
+    if (Math.abs(camera.fov - targetFov) > 0.05) {
+      camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-5 * dt));
+      camera.updateProjectionMatrix();
+    }
   });
 
   return (
