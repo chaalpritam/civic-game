@@ -117,3 +117,35 @@ export function pickUp(id: string) {
   const name = LITTER_TYPES[litterById(id).type].name;
   useProgress.getState().addXp(XP_PICKUP, `Picked up ${name.toLowerCase()}`);
 }
+
+const XP_SORT = 10;
+const BIN_NAME: Record<WasteKind, string> = { wet: "green WET bin", dry: "blue DRY bin" };
+
+/** Prompt for a bin: names the item that would go in next. */
+export function binPrompt(bin: WasteKind) {
+  const next = useCleanup.getState().carried[0];
+  if (!next) return `The ${BIN_NAME[bin]}`;
+  return `Put ${LITTER_TYPES[litterById(next).type].name.toLowerCase()} in the ${BIN_NAME[bin]}`;
+}
+
+/**
+ * Drop the oldest carried item into a bin. The wrong bin rejects it with a
+ * tip (and counts as a mistake); the right bin accepts it for XP.
+ */
+export function deposit(bin: WasteKind) {
+  const state = useCleanup.getState();
+  const ui = useGame.getState();
+  const id = state.carried[0];
+  if (!id) {
+    ui.notify("Pick up some litter first.");
+    return;
+  }
+  const type = LITTER_TYPES[litterById(id).type];
+  if (type.kind !== bin) {
+    useCleanup.setState({ mistakes: state.mistakes + 1 });
+    ui.notify(`${type.name} is ${type.kind} waste. It goes in the ${BIN_NAME[type.kind]}.`, "warn");
+    return;
+  }
+  useCleanup.setState({ carried: state.carried.slice(1), sorted: state.sorted + 1 });
+  useProgress.getState().addXp(XP_SORT, `${type.name} sorted`);
+}

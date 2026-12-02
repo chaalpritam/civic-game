@@ -3,14 +3,23 @@
 import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { MeshStandardMaterial } from "three";
-import { STATIONS, type Station, type WasteKind } from "../missions/cleanup";
+import { useInteractable } from "../core/interactions";
+import { useProgress } from "../core/progress";
+import { CLEANUP_ID, STATIONS, binPrompt, deposit, type Station, type WasteKind } from "../missions/cleanup";
 import { CITY } from "./layout";
 import { binLabelTexture, stationSignTexture } from "./textures";
 
 const BASE = CITY.curb;
 const BIN_COLOR: Record<WasteKind, string> = { wet: "#2f9e44", dry: "#1c7ed6" };
 
-function Bin({ kind, x, z }: { kind: WasteKind; x: number; z: number }) {
+function Bin({ id, kind, x, z }: { id: string; kind: WasteKind; x: number; z: number }) {
+  const active = useProgress((s) => s.missions[CLEANUP_ID] === "active");
+  const interactable = useMemo(
+    () => ({ id, x, y: BASE + 1, z, radius: 1.3, label: () => binPrompt(kind), onInteract: () => deposit(kind) }),
+    [id, kind, x, z],
+  );
+  useInteractable(interactable, active);
+
   const materials = useMemo(() => {
     const body = new MeshStandardMaterial({ color: BIN_COLOR[kind], roughness: 0.55 });
     const label = new MeshStandardMaterial({ map: binLabelTexture(kind), roughness: 0.55 });
@@ -59,8 +68,8 @@ function SortingStation({ station }: { station: Station }) {
   const { wet, dry, sign } = station;
   return (
     <>
-      <Bin kind="wet" x={wet.x} z={wet.z} />
-      <Bin kind="dry" x={dry.x} z={dry.z} />
+      <Bin id={`bin-${station.id}-wet`} kind="wet" x={wet.x} z={wet.z} />
+      <Bin id={`bin-${station.id}-dry`} kind="dry" x={dry.x} z={dry.z} />
       <StationSign x={sign.x} z={sign.z} />
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[0.47, 0.6, 0.42]} position={[wet.x, BASE + 0.6, wet.z]} />
