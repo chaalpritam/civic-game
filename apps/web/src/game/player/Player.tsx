@@ -13,6 +13,7 @@ import {
 import { MathUtils, PerspectiveCamera, Vector3, type Group } from "three";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
+import { nearestInteractable } from "../core/interactions";
 import { SPAWN, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
 
@@ -23,6 +24,7 @@ const GRAVITY = 26;
 const JUMP_VELOCITY = 8.6;
 const COYOTE_TIME = 0.12;
 const JUMP_BUFFER_MS = 150;
+const INTERACT_MS = 750;
 
 const CAPSULE_HALF = 0.5;
 const CAPSULE_RADIUS = 0.35;
@@ -142,7 +144,20 @@ export function Player() {
     }
     b.setNextKinematicTranslation(next);
 
+    // Interaction.
+    const near = active ? nearestInteractable(next.x, next.z) : null;
+    if (runtime.input.interactQueued) {
+      runtime.input.interactQueued = false;
+      if (near && !interacting) {
+        p.interactUntil = now + INTERACT_MS;
+        s.faceTarget = Math.atan2(near.x - next.x, near.z - next.z);
+        v.set(0, 0, 0);
+        near.onInteract();
+      }
+    }
+    const prompt = near ? near.label : null;
     const store = useGame.getState();
+    if (store.prompt !== prompt) store.setPrompt(prompt);
 
     // Animation / network-facing state.
     const speed = Math.hypot(v.x, v.z);

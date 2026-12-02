@@ -45,6 +45,10 @@ export function useInput() {
         e.preventDefault();
         if (!e.repeat) runtime.input.jumpPressedAt = performance.now();
       }
+      if (e.code === "KeyE" && !e.repeat) {
+        if (g.dialog) g.closeDialog();
+        else runtime.input.interactQueued = true;
+      }
       keys.add(e.code);
     };
 
