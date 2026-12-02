@@ -323,3 +323,12 @@ export function locate(x: number, z: number): string {
   }
   return NEIGHBOURHOOD;
 }
+
+/** Height of the walkable surface at a point: raised blocks (footpaths, lots) or the road. */
+export function groundY(x: number, z: number): number {
+  const half = CITY.block / 2;
+  for (const b of LAYOUT.blocks) {
+    if (Math.abs(x - b.cx) <= half && Math.abs(z - b.cz) <= half) return CITY.curb;
+  }
+  return 0;
+}
