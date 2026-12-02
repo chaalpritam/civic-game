@@ -14,7 +14,7 @@ import { MathUtils, PerspectiveCamera, Vector3, type Group } from "three";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
 import { labelOf, nearestInteractable } from "../core/interactions";
-import { SPAWN, locate } from "../world/layout";
+import { SPAWN, groundY, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
 
 const STEP = 1 / 60; // matches <Physics timeStep>
@@ -156,6 +156,13 @@ export function Player() {
       }
     }
     const prompt = near ? labelOf(near) : null;
+    const focus = runtime.focus;
+    focus.active = near !== null;
+    if (near) {
+      focus.x = near.x;
+      focus.z = near.z;
+      focus.y = groundY(near.x, near.z);
+    }
     const store = useGame.getState();
     if (store.prompt !== prompt) store.setPrompt(prompt);
 

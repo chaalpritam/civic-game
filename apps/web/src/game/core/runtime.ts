@@ -17,6 +17,8 @@ export const runtime = {
     jumpPressedAt: -Infinity,
     interactQueued: false,
   },
+  /** Ground position of the interactable the player would use with E, if any. */
+  focus: { active: false, x: 0, y: 0, z: 0 },
   camera: {
     yaw: 0,
     pitch: 0.28,

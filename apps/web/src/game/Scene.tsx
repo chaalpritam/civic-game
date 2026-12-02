@@ -10,6 +10,7 @@ import { StreetProps, Vehicles } from "./world/Props";
 import { Park } from "./world/Park";
 import { Temple } from "./world/Temple";
 import { NoticeBoard } from "./world/NoticeBoard";
+import { FocusMarker } from "./world/FocusMarker";
 import { Player } from "./player/Player";
 
 function ReadySignal() {
@@ -31,6 +32,7 @@ export function Scene() {
         <Park />
         <Temple />
         <NoticeBoard />
+        <FocusMarker />
         <Player />
         <ReadySignal />
       </Physics>
