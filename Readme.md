@@ -243,3 +243,42 @@ Do not build every feature before the first playable prototype exists.
 After the first prototype works, progressively implement the remaining systems.
 
 The primary success criterion is simple: someone should open CIVIC and immediately recognize that they are playing a 3D video game.
+
+---
+
+## Development
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm typecheck
+pnpm build
+```
+
+Open the URL in a desktop browser and click **Play**. The game captures the mouse (pointer lock); press Esc to release it. If the browser refuses pointer lock, play continues with drag-to-look.
+
+### Layout
+
+```
+apps/web/                  Next.js app (the game client)
+  src/app/                 Page shell; loads the game client-side only
+  src/game/
+    Game.tsx, Scene.tsx    Canvas, physics world, scene graph
+    core/                  UI store (zustand), per-frame runtime state, input
+                           registry for interactables, pointer lock
+    world/layout.ts        Deterministic, seeded city data (no Three.js): shared by
+                           renderer, colliders, map and, later, the server
+    world/*.tsx            Streets, buildings, props, park, temple, notice board
+    player/                Kinematic character controller, camera, character model
+    ui/                    Title screen, HUD, pause menu, map, input handling
+```
+
+Planned additions: `apps/server` (NestJS, REST + native WebSockets) and `packages/shared` (types such as `PlayerSnapshot`) when Phases 3 and 4 need them.
+
+### Status
+
+- [x] **Phase 1: Playable prototype.** Thiru Nagar neighbourhood (3×3 blocks, park, temple, shops, parked autos), third-person character with procedural idle/walk/run/jump/interact animation, WASD, mouse look, sprint, jump with coyote time, Rapier kinematic character controller (gravity, curbs/steps, slopes, collisions), camera collision, pause and settings menu, Tab map, one interactable (the notice board).
+- [ ] Phase 2: Game interactions
+- [ ] Phase 3: Game systems
+- [ ] Phase 4: Multiplayer
+- [ ] Phase 5: Expansion
