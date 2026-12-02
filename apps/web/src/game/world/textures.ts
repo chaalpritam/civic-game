@@ -159,3 +159,54 @@ export function tiledBox(w: number, h: number, d: number, tileW: number, tileH: 
   uv.needsUpdate = true;
   return geo;
 }
+
+/** Front label for a sorting-station bin: WET (green) or DRY (blue). */
+export function binLabelTexture(kind: "wet" | "dry") {
+  return canvasTexture(`bin-${kind}`, 128, 160, (g) => {
+    const base = kind === "wet" ? "#2f9e44" : "#1c7ed6";
+    g.fillStyle = base;
+    g.fillRect(0, 0, 128, 160);
+    g.fillStyle = "#ffffff";
+    g.beginPath();
+    g.arc(64, 62, 34, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = base;
+    if (kind === "wet") {
+      // Leaf.
+      g.beginPath();
+      g.ellipse(64, 62, 13, 24, 0.6, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      // Bottle.
+      g.fillRect(55, 50, 18, 32);
+      g.fillRect(60, 40, 8, 12);
+    }
+    g.fillStyle = "#ffffff";
+    g.font = "bold 30px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.fillText(kind === "wet" ? "WET" : "DRY", 64, 132);
+  });
+}
+
+export function stationSignTexture() {
+  return canvasTexture("station-sign", 256, 192, (g) => {
+    g.fillStyle = "#fff8e7";
+    g.fillRect(0, 0, 256, 192);
+    g.fillStyle = "#1f4d3a";
+    g.fillRect(0, 0, 256, 44);
+    g.fillStyle = "#ffffff";
+    g.font = "bold 24px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.fillText("SORT YOUR WASTE", 128, 31);
+    g.font = "bold 20px system-ui, sans-serif";
+    g.fillStyle = "#2f9e44";
+    g.fillText("WET → GREEN", 128, 86);
+    g.font = "15px system-ui, sans-serif";
+    g.fillText("food, peels, leaves, shells", 128, 106);
+    g.font = "bold 20px system-ui, sans-serif";
+    g.fillStyle = "#1c7ed6";
+    g.fillText("DRY → BLUE", 128, 144);
+    g.font = "15px system-ui, sans-serif";
+    g.fillText("plastic, paper, cans", 128, 164);
+  });
+}
