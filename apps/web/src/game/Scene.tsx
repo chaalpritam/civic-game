@@ -7,6 +7,7 @@ import { Buildings } from "./world/Buildings";
 import { StreetProps, Vehicles } from "./world/Props";
 import { Park } from "./world/Park";
 import { Temple } from "./world/Temple";
+import { NoticeBoard } from "./world/NoticeBoard";
 import { Player } from "./player/Player";
 
 export function Scene() {
@@ -20,6 +21,7 @@ export function Scene() {
         <Vehicles />
         <Park />
         <Temple />
+        <NoticeBoard />
         <Player />
       </Physics>
     </>
