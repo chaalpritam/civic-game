@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { useProgress } from "../core/progress";
+import { useGame } from "../core/store";
 
 /**
  * Mission 1: Clean up Bharathi Street.
@@ -88,4 +90,17 @@ export const useCleanup = create<CleanupStore>()(() => ({
 
 export function litterById(id: string) {
   return LITTER.find((l) => l.id === id)!;
+}
+
+export function cleanupStatus() {
+  return useProgress.getState().missions[CLEANUP_ID] ?? "available";
+}
+
+export function startCleanup() {
+  useProgress.getState().setMission(CLEANUP_ID, "active");
+  useGame.getState().showBanner({
+    kicker: "Mission started",
+    title: CLEANUP_TITLE,
+    detail: "Pick up the litter and sort it: wet in green, dry in blue.",
+  });
 }

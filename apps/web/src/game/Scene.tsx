@@ -16,6 +16,7 @@ import { StreetGrime } from "./world/StreetGrime";
 import { SortingStations } from "./world/SortingStations";
 import { Player } from "./player/Player";
 import { Pedestrians } from "./npc/Pedestrians";
+import { Meena } from "./npc/Meena";
 
 function ReadySignal() {
   useEffect(() => {
@@ -41,6 +42,7 @@ export function Scene() {
         <Litter />
         <FocusMarker />
         <Pedestrians />
+        <Meena />
         <Player />
         <ReadySignal />
       </Physics>

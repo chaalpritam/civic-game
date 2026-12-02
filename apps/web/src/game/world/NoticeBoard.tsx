@@ -34,7 +34,7 @@ export function NoticeBoard() {
           title: "Thiru Nagar Notice Board",
           body: [
             "Vanakkam! Welcome to Thiru Nagar.",
-            "Clean-up drive on Bharathi Street this weekend. Volunteers wanted: litter has been piling up near the park.",
+            "Clean-up drive on Bharathi Street today. Volunteers wanted: litter has been piling up near the park. Meena is waiting by the bins, just along the footpath.",
             "Remember: the green bin is for wet waste and the blue bin is for dry waste.",
             "Saplings are coming for the park. Ask at the community stage.",
           ],
