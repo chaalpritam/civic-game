@@ -13,6 +13,21 @@ export interface Dialog {
   body: string[];
 }
 
+export type ToastTone = "info" | "good" | "warn";
+
+export interface Toast {
+  id: number;
+  text: string;
+  tone: ToastTone;
+}
+
+/** Big centre-screen moment: mission complete, level up. Shown one at a time. */
+export interface Banner {
+  kicker: string;
+  title: string;
+  detail?: string;
+}
+
 export interface Settings {
   sensitivity: number; // 0.2 – 3
   invertY: boolean;
@@ -27,6 +42,8 @@ interface GameStore {
   prompt: string | null;
   dialog: Dialog | null;
   location: string;
+  toasts: Toast[];
+  banners: Banner[];
   settings: Settings;
   setMode: (mode: Mode) => void;
   setReady: (ready: boolean) => void;
@@ -35,8 +52,14 @@ interface GameStore {
   openDialog: (dialog: Dialog) => void;
   closeDialog: () => void;
   setLocation: (location: string) => void;
+  notify: (text: string, tone?: ToastTone) => void;
+  dismissToast: (id: number) => void;
+  showBanner: (banner: Banner) => void;
+  nextBanner: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
 }
+
+let nextToastId = 1;
 
 export const useGame = create<GameStore>()(
   persist(
@@ -47,6 +70,8 @@ export const useGame = create<GameStore>()(
       prompt: null,
       dialog: null,
       location: "",
+      toasts: [],
+      banners: [],
       settings: { sensitivity: 1, invertY: false, showFps: false },
       setMode: (mode) => set({ mode }),
       setReady: (ready) => set({ ready }),
@@ -55,6 +80,11 @@ export const useGame = create<GameStore>()(
       openDialog: (dialog) => set({ dialog }),
       closeDialog: () => set({ dialog: null }),
       setLocation: (location) => set({ location }),
+      notify: (text, tone = "info") =>
+        set((s) => ({ toasts: [...s.toasts.slice(-3), { id: nextToastId++, text, tone }] })),
+      dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+      showBanner: (banner) => set((s) => ({ banners: [...s.banners, banner] })),
+      nextBanner: () => set((s) => ({ banners: s.banners.slice(1) })),
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
     }),
     {

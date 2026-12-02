@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useGame } from "../core/store";
+import { useGame, type Toast } from "../core/store";
 import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
 
@@ -9,6 +9,8 @@ export function HUD() {
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
       <Location />
+      <Toasts />
+      <BannerView />
       <Prompt />
       <DialogPanel />
       <ControlsHint />
@@ -127,6 +129,54 @@ function LocklessHint() {
   return (
     <div className="absolute top-5 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-xs text-white/85 backdrop-blur">
       Drag to look · click the world to capture the mouse
+    </div>
+  );
+}
+
+const TONE: Record<Toast["tone"], string> = {
+  info: "border-white/15",
+  good: "border-emerald-400/60",
+  warn: "border-amber-400/70",
+};
+
+function Toasts() {
+  const toasts = useGame((s) => s.toasts);
+  return (
+    <div className="absolute top-16 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+      {toasts.map((t) => (
+        <ToastItem key={t.id} toast={t} />
+      ))}
+    </div>
+  );
+}
+
+function ToastItem({ toast }: { toast: Toast }) {
+  const dismiss = useGame((s) => s.dismissToast);
+  useEffect(() => {
+    const timer = setTimeout(() => dismiss(toast.id), 3200);
+    return () => clearTimeout(timer);
+  }, [toast.id, dismiss]);
+  return (
+    <div className={`animate-[fadeIn_0.2s_ease-out] rounded-full border bg-black/65 px-4 py-1.5 text-sm font-semibold backdrop-blur ${TONE[toast.tone]}`}>
+      {toast.text}
+    </div>
+  );
+}
+
+function BannerView() {
+  const banner = useGame((s) => s.banners[0]);
+  const next = useGame((s) => s.nextBanner);
+  useEffect(() => {
+    if (!banner) return;
+    const timer = setTimeout(next, 4200);
+    return () => clearTimeout(timer);
+  }, [banner, next]);
+  if (!banner) return null;
+  return (
+    <div key={banner.title} className="absolute top-[22%] left-1/2 w-max max-w-[90vw] -translate-x-1/2 animate-[pop_0.45s_cubic-bezier(.2,1.4,.4,1)] text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+      <p className="text-sm font-bold tracking-[0.4em] text-amber-300 uppercase">{banner.kicker}</p>
+      <p className="mt-1 text-5xl font-black tracking-tight">{banner.title}</p>
+      {banner.detail && <p className="mt-2 text-lg text-white/85">{banner.detail}</p>}
     </div>
   );
 }
