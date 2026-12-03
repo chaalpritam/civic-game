@@ -136,6 +136,14 @@ export function Player() {
 
     const t = b.translation();
     let next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
+    const tp = runtime.debug.teleport;
+    if (tp) {
+      runtime.debug.teleport = null;
+      next = { x: tp.x, y: groundY(tp.x, tp.z) + FOOT_OFFSET + 0.05, z: tp.z };
+      v.set(0, 0, 0);
+      s.vy = 0;
+      b.setTranslation(next, true);
+    }
     if (next.y < -15) {
       next = { ...SPAWN };
       v.set(0, 0, 0);

@@ -19,6 +19,11 @@ export const runtime = {
   },
   /** Ground position of the interactable the player would use with E, if any. */
   focus: { active: false, x: 0, y: 0, z: 0 },
+  /** Development aids, driven from the console via window.__civic. */
+  debug: {
+    /** Set to move the player there on the next physics step. */
+    teleport: null as { x: number; z: number } | null,
+  },
   camera: {
     yaw: 0,
     pitch: 0.28,
