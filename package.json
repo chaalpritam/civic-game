@@ -3,9 +3,12 @@
   "private": true,
   "packageManager": "pnpm@9.15.2",
   "scripts": {
-    "dev": "pnpm --filter @civic/web dev",
-    "build": "pnpm --filter @civic/web build",
+    "dev": "pnpm --filter @civic/shared build && pnpm --parallel --filter './apps/*' --filter @civic/shared dev",
+    "build": "pnpm -r build",
     "start": "pnpm --filter @civic/web start",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm --filter @civic/shared build && pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:start": "./scripts/local-db.sh start",
+    "db:stop": "./scripts/local-db.sh stop"
   }
 }
