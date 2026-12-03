@@ -257,6 +257,16 @@ pnpm build
 
 Open the URL in a desktop browser and click **Play**. The game captures the mouse (pointer lock); press Esc to release it. If the browser refuses pointer lock, play continues with drag-to-look.
 
+**First mission:** read the notice board next to you, then find Meena under the light beam by the bins along the footpath. Pick up the litter on Bharathi Street (E, four at a time) and sort each piece: wet waste (food, peels, leaves, shells) in the green bin, dry waste (plastic, paper, cans) in the blue one. Finish to see the street change.
+
+**Development aids** (dev server only), from the browser console:
+
+```js
+__civic.debug.teleport = { x: 10, z: 19 } // move the player
+__civic.camera.yaw = 0                    // aim the camera
+__civic.player.position                   // read state
+```
+
 ### Layout
 
 ```
@@ -264,11 +274,15 @@ apps/web/                  Next.js app (the game client)
   src/app/                 Page shell; loads the game client-side only
   src/game/
     Game.tsx, Scene.tsx    Canvas, physics world, scene graph
-    core/                  UI store (zustand), per-frame runtime state, input
-                           registry for interactables, pointer lock
+    core/                  UI store (zustand), progression store (XP, missions,
+                           world flags), per-frame runtime state, interactables,
+                           pointer lock
     world/layout.ts        Deterministic, seeded city data (no Three.js): shared by
                            renderer, colliders, map and, later, the server
-    world/*.tsx            Streets, buildings, props, park, temple, notice board
+    world/*.tsx            Streets, buildings, props, park, temple, notice board,
+                           litter, sorting stations, street grime and clean-up rewards
+    missions/              Mission data, state and rules (cleanup.ts)
+    npc/                   Pedestrian navigation graph and crowd, mission givers
     player/                Kinematic character controller, camera, character model
     ui/                    Title screen, HUD, pause menu, map, input handling
 ```
@@ -278,7 +292,7 @@ Planned additions: `apps/server` (NestJS, REST + native WebSockets) and `package
 ### Status
 
 - [x] **Phase 1: Playable prototype.** Thiru Nagar neighbourhood (3×3 blocks, park, temple, shops, parked autos), third-person character with procedural idle/walk/run/jump/interact animation, WASD, mouse look, sprint, jump with coyote time, Rapier kinematic character controller (gravity, curbs/steps, slopes, collisions), camera collision, pause and settings menu, Tab map, one interactable (the notice board).
-- [ ] Phase 2: Game interactions
+- [x] **Phase 2: Game interactions.** 18 pedestrians walking the footpaths and zebra crossings (keeping left, yielding to the player); litter, wet/dry sorting stations and a garbage heap; the first mission, *Clean up Bharathi Street*, given by Meena, with pickup, sorting and wrong-bin feedback; XP, levels, toasts and banners; a mission tracker and map markers; a ground ring under the targeted object. The street visibly changes: stains fade as you sort, then the heap goes and bunting, marigold planters and a kolam appear. Progress is in memory until Phase 3 adds accounts and saving.
 - [ ] Phase 3: Game systems
 - [ ] Phase 4: Multiplayer
 - [ ] Phase 5: Expansion
