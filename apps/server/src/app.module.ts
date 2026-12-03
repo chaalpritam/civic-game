@@ -5,10 +5,11 @@ import { MeController } from "./players/me.controller.js";
 import { SessionGuard } from "./auth/session.guard.js";
 import { ProgressController } from "./progress/progress.controller.js";
 import { ProgressService } from "./progress/progress.service.js";
+import { CityController } from "./city/city.controller.js";
 
 @Module({
   imports: [DbModule],
-  controllers: [HealthController, MeController, ProgressController],
+  controllers: [HealthController, MeController, ProgressController, CityController],
   providers: [SessionGuard, ProgressService],
 })
 export class AppModule {}
