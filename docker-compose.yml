@@ -1,0 +1,14 @@
+# Local development services. `docker compose up -d` (or scripts/local-db.sh without Docker).
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: civic
+      POSTGRES_PASSWORD: civic
+      POSTGRES_DB: civic
+    ports:
+      - "54329:5432"
+    volumes:
+      - civic-pg:/var/lib/postgresql/data
+volumes:
+  civic-pg:
