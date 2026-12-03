@@ -1,9 +1,12 @@
 import { Module } from "@nestjs/common";
 import { DbModule } from "./db/db.module.js";
 import { HealthController } from "./health.controller.js";
+import { MeController } from "./players/me.controller.js";
+import { SessionGuard } from "./auth/session.guard.js";
 
 @Module({
   imports: [DbModule],
-  controllers: [HealthController],
+  controllers: [HealthController, MeController],
+  providers: [SessionGuard],
 })
 export class AppModule {}
