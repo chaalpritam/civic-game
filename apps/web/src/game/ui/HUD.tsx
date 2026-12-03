@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame, type Toast } from "../core/store";
-import { levelForXp, useProgress, xpForLevel } from "../core/progress";
+import { levelForXp, xpForLevel } from "@civic/shared";
+import { useProgress } from "../core/progress";
 import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
 import { MissionTracker } from "./MissionTracker";

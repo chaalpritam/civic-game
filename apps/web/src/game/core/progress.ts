@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { levelForXp } from "@civic/shared";
 import { useGame } from "./store";
 
 /**
@@ -12,17 +13,6 @@ export type MissionStatus = "available" | "active" | "complete";
 export interface WorldState {
   /** Bharathi Street has been cleaned: litter, stains and the garbage heap are gone. */
   bharathiClean: boolean;
-}
-
-/** Total XP needed to reach a level: 0, 100, 300, 600, 1000… */
-export function xpForLevel(level: number) {
-  return 50 * level * (level - 1);
-}
-
-export function levelForXp(xp: number) {
-  let level = 1;
-  while (xp >= xpForLevel(level + 1)) level++;
-  return level;
 }
 
 interface ProgressStore {
