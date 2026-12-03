@@ -6,6 +6,8 @@
  * every client builds the same world.
  */
 
+import { NEIGHBOURHOOD, PARK_NAME, ROAD_NAMES_X, ROAD_NAMES_Z, TEMPLE_NAME } from "@civic/shared";
+
 export type Side = "n" | "s" | "e" | "w";
 
 export interface Building {
@@ -89,10 +91,7 @@ export const INNER = CITY.block - CITY.sidewalk * 2; // 34: lot size inside the 
 export const roadCenters = Array.from({ length: CITY.grid + 1 }, (_, i) => -HALF + i * PITCH);
 export const blockCenter = (i: number) => -HALF + PITCH / 2 + i * PITCH;
 
-export const NEIGHBOURHOOD = "Thiru Nagar";
-
-const ROAD_NAMES_X = ["North Mada Street", "Sannathi Street", "Bharathi Street", "Kutchery Road"];
-const ROAD_NAMES_Z = ["Periyar Salai", "Anna Street", "Gandhi Road", "Nehru Street"];
+export { NEIGHBOURHOOD, PARK_NAME, TEMPLE_NAME };
 
 export const SPAWN = { x: 2, y: 1.4, z: 18 };
 export const NOTICE_BOARD = { x: -3, z: 17.7 };
@@ -103,8 +102,6 @@ export const PARK = {
   slide: { x: 13, z: -5 },
 };
 
-export const TEMPLE_NAME = "Sri Vinayagar Kovil";
-export const PARK_NAME = "Thiru Nagar Park";
 
 const WALL_COLORS = [
   "#f2c6c2", // rose

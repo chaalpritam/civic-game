@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { CLEAN_BHARATHI } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { useGame } from "../core/store";
 
@@ -11,8 +12,8 @@ import { useGame } from "../core/store";
  * here; the world components only render and call these functions.
  */
 
-export const CLEANUP_ID = "clean-bharathi";
-export const CLEANUP_TITLE = "Clean up Bharathi Street";
+export const CLEANUP_ID = CLEAN_BHARATHI.id;
+export const CLEANUP_TITLE = CLEAN_BHARATHI.title;
 export const CARRY_LIMIT = 4;
 
 export type WasteKind = "wet" | "dry";
@@ -152,8 +153,6 @@ export function deposit(bin: WasteKind) {
   if (sorted === LITTER.length) completeCleanup();
 }
 
-const XP_COMPLETE = 100;
-const XP_PERFECT = 50;
 
 function completeCleanup() {
   const progress = useProgress.getState();
@@ -165,6 +164,6 @@ function completeCleanup() {
     title: CLEANUP_TITLE,
     detail: mistakes === 0 ? "Perfect sorting! Bharathi Street is spotless." : "Bharathi Street is clean again.",
   });
-  progress.addXp(XP_COMPLETE, "Street cleaned");
-  if (mistakes === 0) progress.addXp(XP_PERFECT, "Perfect sorting bonus");
+  progress.addXp(CLEAN_BHARATHI.rewardXp, "Street cleaned");
+  if (mistakes === 0) progress.addXp(CLEAN_BHARATHI.perfectBonusXp, "Perfect sorting bonus");
 }

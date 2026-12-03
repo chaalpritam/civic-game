@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { levelForXp } from "@civic/shared";
+import { levelForXp, type MissionStatus } from "@civic/shared";
 import { useGame } from "./store";
 
 /**
@@ -8,7 +8,7 @@ import { useGame } from "./store";
  * to the player's account and Phase 4 shares the world flags between players.
  */
 
-export type MissionStatus = "available" | "active" | "complete";
+export type { MissionStatus } from "@civic/shared";
 
 export interface WorldState {
   /** Bharathi Street has been cleaned: litter, stains and the garbage heap are gone. */
