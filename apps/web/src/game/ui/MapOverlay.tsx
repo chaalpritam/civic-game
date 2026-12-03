@@ -4,6 +4,38 @@ import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
 import { CITY, EXTENT, INNER, LAYOUT, NEIGHBOURHOOD, NOTICE_BOARD, PARK_NAME, TEMPLE_NAME, locate } from "../world/layout";
 import { Key } from "./Key";
+import { useProgress } from "../core/progress";
+import { CLEANUP_ID, LITTER, MEENA, STATIONS, useCleanup } from "../missions/cleanup";
+
+/** Mission objectives: the giver while available, then stations and remaining litter. */
+function MissionMarkers() {
+  const status = useProgress((s) => s.missions[CLEANUP_ID] ?? "available");
+  const collected = useCleanup((s) => s.collected);
+  if (status === "complete") return null;
+  if (status === "available") {
+    return (
+      <g transform={`translate(${MEENA.x} ${MEENA.z})`}>
+        <circle r={3} fill="#fbbf24" stroke="#000" strokeWidth={0.5} />
+        <text y={1.2} fontSize={3.6} fontWeight={900} textAnchor="middle" fill="#000">
+          !
+        </text>
+      </g>
+    );
+  }
+  return (
+    <g>
+      {STATIONS.map((st) => (
+        <g key={st.id}>
+          <rect x={st.wet.x - 1} y={st.wet.z - 1} width={2} height={2} rx={0.4} fill="#2f9e44" stroke="#fff" strokeWidth={0.35} />
+          <rect x={st.dry.x - 1} y={st.dry.z - 1} width={2} height={2} rx={0.4} fill="#1c7ed6" stroke="#fff" strokeWidth={0.35} />
+        </g>
+      ))}
+      {LITTER.filter((l) => !collected.includes(l.id)).map((l) => (
+        <circle key={l.id} cx={l.x} cy={l.z} r={1} fill="#fbbf24" stroke="#000" strokeWidth={0.3} />
+      ))}
+    </g>
+  );
+}
 
 const VIEW = EXTENT + 6;
 const LOT_COLOR = { residential: "#3b3a36", park: "#3f6b34", temple: "#5a4c35" } as const;
@@ -90,6 +122,8 @@ export function MapOverlay() {
           </text>
         </g>
 
+        <MissionMarkers />
+
         {/* Player */}
         <g ref={arrow}>
           <circle r={4} fill="#fbbf24" opacity={0.25} />
@@ -100,6 +134,13 @@ export function MapOverlay() {
       <div className="flex items-center gap-6 text-sm text-white/70">
         <span className="flex items-center gap-2">
           <span className="inline-block h-3 w-3 rounded-full bg-amber-400" /> Notice board
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-amber-400" /> Mission
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="inline-block h-3 w-3 rounded-sm bg-emerald-600" />
+          <span className="-ml-1.5 inline-block h-3 w-3 rounded-sm bg-blue-600" /> Sorting bins
         </span>
         <span className="flex items-center gap-2">
           <Key wide>Tab</Key> Close map
