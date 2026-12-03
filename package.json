@@ -9,6 +9,7 @@
     "typecheck": "pnpm --filter @civic/shared build && pnpm -r typecheck",
     "test": "pnpm -r test",
     "db:start": "./scripts/local-db.sh start",
-    "db:stop": "./scripts/local-db.sh stop"
+    "db:stop": "./scripts/local-db.sh stop",
+    "db:migrate": "pnpm --filter @civic/server db:migrate"
   }
 }
