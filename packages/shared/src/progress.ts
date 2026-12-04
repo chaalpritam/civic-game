@@ -21,6 +21,12 @@ export interface PlayerStats {
   /** Metres walked or run. */
   distanceWalked: number;
   placesVisited: string[];
+  /** Saplings this player helped plant in the shared park. */
+  saplingsPlanted: number;
+  /** Of those, how many were planted together with another player. */
+  coopPlantings: number;
+  /** Items counted toward community challenges. */
+  challengeContributions: number;
 }
 
 /** In-progress state of the clean-up mission, so a reload resumes it. */
@@ -55,6 +61,9 @@ export function emptyProgress(): ProgressSnapshot {
       perfectMissions: 0,
       distanceWalked: 0,
       placesVisited: [],
+      saplingsPlanted: 0,
+      coopPlantings: 0,
+      challengeContributions: 0,
     },
     achievements: [],
     cleanup: { collected: [], carried: [], sorted: 0, mistakes: 0 },
@@ -119,6 +128,9 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
       perfectMissions: count(stats.perfectMissions),
       distanceWalked: count(stats.distanceWalked, MAX_DISTANCE),
       placesVisited: idList(stats.placesVisited, PLACES),
+      saplingsPlanted: count(stats.saplingsPlanted),
+      coopPlantings: count(stats.coopPlantings),
+      challengeContributions: count(stats.challengeContributions),
     },
     achievements: idList(input.achievements, knownAchievements),
     cleanup: {

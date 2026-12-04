@@ -40,3 +40,13 @@ test("only carries collected items, at most four", () => {
   assert.deepEqual(p.cleanup.carried, ["l1", "l2", "l3", "l4"]);
   assert.equal(p.cleanup.sorted, 5);
 });
+
+test("multiplayer stats default to zero for older saves and are clamped", () => {
+  const old = { schema: 1, xp: 10, stats: { litterSorted: 3 } };
+  const parsed = parseProgress(old)!;
+  assert.equal(parsed.stats.saplingsPlanted, 0);
+  assert.equal(parsed.stats.coopPlantings, 0);
+  const bad = parseProgress({ schema: 1, stats: { saplingsPlanted: -4, challengeContributions: 2.9 } })!;
+  assert.equal(bad.stats.saplingsPlanted, 0);
+  assert.equal(bad.stats.challengeContributions, 2);
+});

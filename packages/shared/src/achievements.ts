@@ -62,6 +62,27 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     xp: 25,
     earned: (p) => levelForXp(p.xp) >= 3,
   },
+  {
+    id: "green-thumb",
+    title: "Green Thumb",
+    description: "Plant a sapling in Thiru Nagar Park.",
+    xp: 25,
+    earned: (p) => p.stats.saplingsPlanted >= 1,
+  },
+  {
+    id: "better-together",
+    title: "Better Together",
+    description: "Plant a sapling together with another citizen.",
+    xp: 50,
+    earned: (p) => p.stats.coopPlantings >= 1,
+  },
+  {
+    id: "community-spirit",
+    title: "Community Spirit",
+    description: "Contribute to a community challenge.",
+    xp: 25,
+    earned: (p) => p.stats.challengeContributions >= 1,
+  },
 ];
 
 export const ACHIEVEMENT_IDS: readonly string[] = ACHIEVEMENTS.map((a) => a.id);
