@@ -13,6 +13,7 @@ import {
 import { MathUtils, PerspectiveCamera, Vector3, type Group } from "three";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
+import { useProgress } from "../core/progress";
 import { labelOf, nearestInteractable } from "../core/interactions";
 import { SPAWN, groundY, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
@@ -151,6 +152,7 @@ export function Player() {
       b.setTranslation(next, true);
     }
     b.setNextKinematicTranslation(next);
+    if (grounded) p.distancePending += Math.hypot(m.x, m.z);
 
     // Interaction.
     const near = active ? nearestInteractable(next.x, next.z) : null;
@@ -197,7 +199,15 @@ export function Player() {
     if (s.locateTimer <= 0) {
       s.locateTimer = 0.3;
       const place = locate(next.x, next.z);
-      if (store.location !== place) store.setLocation(place);
+      const progress = useProgress.getState();
+      if (store.location !== place) {
+        store.setLocation(place);
+        progress.visit(place);
+      }
+      if (p.distancePending >= 1) {
+        progress.addStat("distanceWalked", Math.floor(p.distancePending));
+        p.distancePending -= Math.floor(p.distancePending);
+      }
     }
   });
 

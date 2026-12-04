@@ -115,6 +115,7 @@ export function pickUp(id: string) {
     return;
   }
   useCleanup.setState({ collected: [...state.collected, id], carried: [...state.carried, id] });
+  useProgress.getState().addStat("litterCollected");
   const name = LITTER_TYPES[litterById(id).type].name;
   useProgress.getState().addXp(XP_PICKUP, `Picked up ${name.toLowerCase()}`);
 }
@@ -144,11 +145,13 @@ export function deposit(bin: WasteKind) {
   const type = LITTER_TYPES[litterById(id).type];
   if (type.kind !== bin) {
     useCleanup.setState({ mistakes: state.mistakes + 1 });
+    useProgress.getState().addStat("sortingMistakes");
     ui.notify(`${type.name} is ${type.kind} waste. It goes in the ${BIN_NAME[type.kind]}.`, "warn");
     return;
   }
   const sorted = state.sorted + 1;
   useCleanup.setState({ carried: state.carried.slice(1), sorted });
+  useProgress.getState().addStat("litterSorted");
   useProgress.getState().addXp(XP_SORT, `${type.name} sorted`);
   if (sorted === LITTER.length) completeCleanup();
 }
@@ -159,6 +162,8 @@ function completeCleanup() {
   const { mistakes } = useCleanup.getState();
   progress.setMission(CLEANUP_ID, "complete");
   progress.setWorld({ bharathiClean: true });
+  progress.addStat("missionsCompleted");
+  if (mistakes === 0) progress.addStat("perfectMissions");
   useGame.getState().showBanner({
     kicker: "Mission complete",
     title: CLEANUP_TITLE,

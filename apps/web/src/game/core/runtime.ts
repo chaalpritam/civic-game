@@ -37,6 +37,8 @@ export const runtime = {
     grounded: true,
     action: "idle" as PlayerAction,
     interactUntil: 0,
+    /** Metres walked since the last flush into the stats. */
+    distancePending: 0,
   },
 };
 

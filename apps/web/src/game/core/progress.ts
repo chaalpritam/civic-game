@@ -1,33 +1,46 @@
 import { create } from "zustand";
-import { levelForXp, type MissionStatus } from "@civic/shared";
+import {
+  PLACES,
+  emptyProgress,
+  levelForXp,
+  type MissionStatus,
+  type PlayerStats,
+  type WorldState,
+} from "@civic/shared";
 import { useGame } from "./store";
 
 /**
- * Player progression and world state: XP, mission status and the flags that
- * change the city. Kept separate from the UI store because Phase 3 saves it
- * to the player's account and Phase 4 shares the world flags between players.
+ * Player progression and world state: XP, missions, stats, achievements and
+ * the flags that change the city. This is what gets saved, locally for
+ * guests and to the account when signed in (see save.ts).
  */
 
-export type { MissionStatus } from "@civic/shared";
+export type { MissionStatus, WorldState } from "@civic/shared";
 
-export interface WorldState {
-  /** Bharathi Street has been cleaned: litter, stains and the garbage heap are gone. */
-  bharathiClean: boolean;
-}
+type CountStat = Exclude<keyof PlayerStats, "placesVisited">;
 
 interface ProgressStore {
   xp: number;
   missions: Record<string, MissionStatus>;
   world: WorldState;
+  stats: PlayerStats;
+  achievements: string[];
   addXp: (amount: number, reason: string) => void;
   setMission: (id: string, status: MissionStatus) => void;
   setWorld: (patch: Partial<WorldState>) => void;
+  addStat: (stat: CountStat, amount?: number) => void;
+  /** Record a named place as visited (for the explorer achievement). */
+  visit: (place: string) => void;
 }
 
+const initial = emptyProgress();
+
 export const useProgress = create<ProgressStore>()((set, get) => ({
-  xp: 0,
-  missions: {},
-  world: { bharathiClean: false },
+  xp: initial.xp,
+  missions: initial.missions,
+  world: initial.world,
+  stats: initial.stats,
+  achievements: initial.achievements,
   addXp: (amount, reason) => {
     const before = levelForXp(get().xp);
     const xp = get().xp + amount;
@@ -41,4 +54,10 @@ export const useProgress = create<ProgressStore>()((set, get) => ({
   },
   setMission: (id, status) => set((s) => ({ missions: { ...s.missions, [id]: status } })),
   setWorld: (patch) => set((s) => ({ world: { ...s.world, ...patch } })),
+  addStat: (stat, amount = 1) => set((s) => ({ stats: { ...s.stats, [stat]: s.stats[stat] + amount } })),
+  visit: (place) => {
+    const { stats } = get();
+    if (!PLACES.includes(place) || stats.placesVisited.includes(place)) return;
+    set({ stats: { ...stats, placesVisited: [...stats.placesVisited, place] } });
+  },
 }));
