@@ -5,6 +5,7 @@ import { runtime } from "../core/runtime";
 import { EXTENT, NEIGHBOURHOOD, locate } from "../world/layout";
 import { Key } from "./Key";
 import { CityLayer, MissionMarkers, NoticeMarker, PlayerArrow, arrowTransform } from "./MapLayers";
+import { NeighbourhoodPanel } from "./NeighbourhoodPanel";
 
 const VIEW = EXTENT + 6;
 
@@ -37,15 +38,20 @@ export function MapOverlay() {
         </p>
       </div>
 
-      <svg
-        viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
-        className="aspect-square w-full max-w-[min(80vh,900px)] rounded-2xl border border-white/10 bg-[#22252a] shadow-2xl"
-      >
-        <CityLayer />
-        <NoticeMarker />
-        <MissionMarkers />
-        <PlayerArrow ref={arrow} />
-      </svg>
+      <div className="flex w-full items-start justify-center gap-5">
+        <svg
+          viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
+          className="aspect-square w-full max-w-[min(80vh,900px)] min-w-0 rounded-2xl border border-white/10 bg-[#22252a] shadow-2xl"
+        >
+          <CityLayer />
+          <NoticeMarker />
+          <MissionMarkers />
+          <PlayerArrow ref={arrow} />
+        </svg>
+        <div className="hidden shrink-0 lg:block">
+          <NeighbourhoodPanel />
+        </div>
+      </div>
 
       <div className="flex items-center gap-6 text-sm text-white/70">
         <span className="flex items-center gap-2">
