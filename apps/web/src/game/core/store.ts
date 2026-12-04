@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Profile } from "@civic/shared";
 
 /**
  * UI-level state: what the player sees and which screen is open. Anything
@@ -28,6 +29,10 @@ export interface Banner {
   detail?: string;
 }
 
+/** Where progress is being saved. */
+export type AccountStatus = "loading" | "guest" | "signed-in";
+export type SyncStatus = "idle" | "saving" | "saved" | "offline";
+
 export interface Settings {
   sensitivity: number; // 0.2 – 3
   invertY: boolean;
@@ -42,6 +47,9 @@ interface GameStore {
   prompt: string | null;
   dialog: Dialog | null;
   location: string;
+  account: Profile | null;
+  accountStatus: AccountStatus;
+  sync: SyncStatus;
   toasts: Toast[];
   banners: Banner[];
   settings: Settings;
@@ -52,6 +60,8 @@ interface GameStore {
   openDialog: (dialog: Dialog) => void;
   closeDialog: () => void;
   setLocation: (location: string) => void;
+  setAccount: (account: Profile | null) => void;
+  setSync: (sync: SyncStatus) => void;
   notify: (text: string, tone?: ToastTone) => void;
   dismissToast: (id: number) => void;
   showBanner: (banner: Banner) => void;
@@ -70,6 +80,9 @@ export const useGame = create<GameStore>()(
       prompt: null,
       dialog: null,
       location: "",
+      account: null,
+      accountStatus: "loading",
+      sync: "idle",
       toasts: [],
       banners: [],
       settings: { sensitivity: 1, invertY: false, showFps: false },
@@ -80,6 +93,8 @@ export const useGame = create<GameStore>()(
       openDialog: (dialog) => set({ dialog }),
       closeDialog: () => set({ dialog: null }),
       setLocation: (location) => set({ location }),
+      setAccount: (account) => set({ account, accountStatus: account ? "signed-in" : "guest" }),
+      setSync: (sync) => set({ sync }),
       notify: (text, tone = "info") =>
         set((s) => ({ toasts: [...s.toasts.slice(-3), { id: nextToastId++, text, tone }] })),
       dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
