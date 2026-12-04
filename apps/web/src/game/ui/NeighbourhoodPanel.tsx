@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CITY_GOALS, cityProgress, type CommunityStats } from "@civic/shared";
+import { CITY_GOALS, NO_SHARED_PROGRESS, cityProgress, type CommunityStats } from "@civic/shared";
 import { api } from "../core/api";
 import { useProgress } from "../core/progress";
 import { NEIGHBOURHOOD } from "../world/layout";
@@ -37,7 +37,7 @@ export function NeighbourhoodPanel() {
       </div>
       <ul className="mt-3 space-y-1.5">
         {CITY_GOALS.map((g) => {
-          const complete = g.done(world);
+          const complete = g.done(world, NO_SHARED_PROGRESS);
           return (
             <li key={g.id} className={`flex items-center gap-2 ${g.available ? "" : "opacity-45"}`}>
               <span className={`h-3 w-3 shrink-0 rounded-full ${complete ? "bg-emerald-400" : "border border-white/40"}`} />
