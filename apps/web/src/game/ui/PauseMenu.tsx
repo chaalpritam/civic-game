@@ -15,7 +15,7 @@ export function PauseMenu() {
 
   return (
     <div className="absolute inset-0 flex bg-black/55 backdrop-blur-sm">
-      <div className="flex w-full max-w-lg flex-col gap-10 overflow-y-auto bg-gradient-to-r from-black/70 to-transparent px-10 py-14 sm:px-16">
+      <div className="flex w-full max-w-lg flex-col gap-10 overflow-y-auto [&>*]:shrink-0 bg-gradient-to-r from-black/70 to-transparent px-10 py-14 sm:px-16">
         <div>
           <p className="text-xs font-semibold tracking-[0.35em] text-amber-300 uppercase">Paused</p>
           <h2 className="mt-2 text-5xl font-black text-white">CIVIC</h2>
