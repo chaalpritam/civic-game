@@ -3,18 +3,19 @@
 import { useState } from "react";
 import { useGame } from "../core/store";
 import { ControlsList } from "./Key";
+import { ProfilePanel } from "./ProfilePanel";
 import { resumeGame } from "./useInput";
 
-type Tab = "settings" | "controls";
+type Tab = "profile" | "settings" | "controls";
 
 export function PauseMenu() {
-  const [tab, setTab] = useState<Tab>("settings");
+  const [tab, setTab] = useState<Tab>("profile");
   const settings = useGame((s) => s.settings);
   const update = useGame((s) => s.updateSettings);
 
   return (
     <div className="absolute inset-0 flex bg-black/55 backdrop-blur-sm">
-      <div className="flex w-full max-w-md flex-col justify-center gap-10 bg-gradient-to-r from-black/70 to-transparent px-10 sm:px-16">
+      <div className="flex w-full max-w-lg flex-col gap-10 overflow-y-auto bg-gradient-to-r from-black/70 to-transparent px-10 py-14 sm:px-16">
         <div>
           <p className="text-xs font-semibold tracking-[0.35em] text-amber-300 uppercase">Paused</p>
           <h2 className="mt-2 text-5xl font-black text-white">CIVIC</h2>
@@ -23,6 +24,9 @@ export function PauseMenu() {
         <nav className="flex flex-col items-start gap-1">
           <MenuButton primary onClick={() => void resumeGame()}>
             Resume
+          </MenuButton>
+          <MenuButton active={tab === "profile"} onClick={() => setTab("profile")}>
+            Profile
           </MenuButton>
           <MenuButton active={tab === "settings"} onClick={() => setTab("settings")}>
             Settings
@@ -33,7 +37,9 @@ export function PauseMenu() {
         </nav>
 
         <section className="min-h-64 text-white">
-          {tab === "settings" ? (
+          {tab === "profile" ? (
+            <ProfilePanel />
+          ) : tab === "settings" ? (
             <div className="space-y-6">
               <label className="block">
                 <span className="flex justify-between text-sm text-white/80">
