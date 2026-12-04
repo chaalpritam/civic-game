@@ -7,10 +7,13 @@ import { SessionService } from "./auth/session.service.js";
 import { ProgressController } from "./progress/progress.controller.js";
 import { ProgressService } from "./progress/progress.service.js";
 import { CityController } from "./city/city.controller.js";
+import { WorldGateway } from "./realtime/world.gateway.js";
+import { WorldRoom } from "./realtime/world-room.service.js";
+import { SharedWorldService } from "./realtime/shared-world.service.js";
 
 @Module({
   imports: [DbModule],
   controllers: [HealthController, MeController, ProgressController, CityController],
-  providers: [SessionService, SessionGuard, ProgressService],
+  providers: [SessionService, SessionGuard, ProgressService, SharedWorldService, WorldRoom, WorldGateway],
 })
 export class AppModule {}
