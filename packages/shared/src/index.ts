@@ -6,3 +6,4 @@ export * from "./achievements";
 export * from "./city";
 export * from "./api";
 export * from "./protocol";
+export * from "./world";
