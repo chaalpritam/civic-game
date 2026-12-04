@@ -248,16 +248,30 @@ The primary success criterion is simple: someone should open CIVIC and immediate
 
 ## Development
 
+Requires Node 22+, pnpm and PostgreSQL 16 (Docker, or a local install).
+
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000
+cp apps/server/.env.example apps/server/.env
+cp apps/web/.env.example apps/web/.env.local   # then set AUTH_SECRET: openssl rand -base64 32
+
+docker compose up -d   # PostgreSQL on localhost:54329 …
+pnpm db:start          # … or, without Docker, a project-local cluster from Homebrew's postgresql@16
+pnpm db:migrate        # apply apps/server/migrations/*.sql
+
+pnpm dev          # web on http://localhost:3000, API on http://localhost:4000
 pnpm typecheck
+pnpm test         # shared rules (progress parsing, achievements)
 pnpm build
 ```
+
+The game runs without the API or database too: you play as a guest and progress stays in the browser.
 
 Open the URL in a desktop browser and click **Play**. The game captures the mouse (pointer lock); press Esc to release it. If the browser refuses pointer lock, play continues with drag-to-look.
 
 **First mission:** read the notice board next to you, then find Meena under the light beam by the bins along the footpath. Pick up the litter on Bharathi Street (E, four at a time) and sort each piece: wet waste (food, peels, leaves, shells) in the green bin, dry waste (plastic, paper, cans) in the blue one. Finish to see the street change.
+
+**Accounts:** sign in from the title screen or the pause menu's Profile tab, with an email magic link or (if `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set) Google. Email is stubbed locally: links are written to `apps/web/.local/outbox.jsonl`, printed in the web server log and listed at **http://localhost:3000/dev/outbox**. Set `EMAIL_TRANSPORT=ses`, `EMAIL_FROM` and `AWS_REGION` to send through AWS SES (the production default). Guest progress moves to your account when you first sign in.
 
 **Development aids** (dev server only), from the browser console:
 
@@ -271,12 +285,17 @@ __civic.player.position                   // read state
 
 ```
 apps/web/                  Next.js app (the game client)
-  src/app/                 Page shell; loads the game client-side only
+  src/app/                 Page shell (loads the game client-side only), sign-in
+                           pages, Auth.js route, dev outbox
+  src/auth.ts              Auth.js: PostgreSQL adapter, database sessions,
+                           magic link and Google providers
+  src/lib/                 node-postgres pool, email (SES or local outbox)
   src/game/
     Game.tsx, Scene.tsx    Canvas, physics world, scene graph
     core/                  UI store (zustand), progression store (XP, missions,
-                           world flags), per-frame runtime state, interactables,
-                           pointer lock
+                           world flags, stats, achievements), saving (guest and
+                           account), API client, per-frame runtime state,
+                           interactables, pointer lock
     world/layout.ts        Deterministic, seeded city data (no Three.js): shared by
                            renderer, colliders, map and, later, the server
     world/*.tsx            Streets, buildings, props, park, temple, notice board,
@@ -284,15 +303,26 @@ apps/web/                  Next.js app (the game client)
     missions/              Mission data, state and rules (cleanup.ts)
     npc/                   Pedestrian navigation graph and crowd, mission givers
     player/                Kinematic character controller, camera, character model
-    ui/                    Title screen, HUD, pause menu, map, input handling
+    ui/                    Title screen, HUD, mini-map, pause menu and profile,
+                           map and neighbourhood progress, input handling
+apps/server/               NestJS API (REST under /v1; WebSockets come in Phase 4)
+  migrations/              Raw SQL migrations, applied in order by scripts/migrate.mjs
+  src/db/                  node-postgres pool (Db: query, one, transaction)
+  src/auth/                SessionGuard: validates the Auth.js session cookie
+                           against the shared sessions table
+  src/players/, progress/, city/
+                           GET /v1/me, GET|PUT /v1/progress, GET /v1/city
+packages/shared/           Rules and types used by both apps: places, missions,
+                           levels, progress snapshots and validation,
+                           achievements, neighbourhood goals, API shapes
 ```
 
-Planned additions: `apps/server` (NestJS, REST + native WebSockets) and `packages/shared` (types such as `PlayerSnapshot`) when Phases 3 and 4 need them.
+**How saving works.** The browser calls the API same-origin through a Next rewrite (`/api/v1/*` → `API_URL/v1/*`), so the Auth.js session cookie goes along and NestJS checks it against the `sessions` table. Progress is one JSON snapshot per player (`player_progress.data`), validated by the shared `parseProgress` on both sides. Each save names the version it was based on; a stale save gets 409 and the game loads the newer one. The server re-derives achievements from the snapshot and stores unlocks in `player_achievements`. There is no ORM: queries are hand-written SQL.
 
 ### Status
 
 - [x] **Phase 1: Playable prototype.** Thiru Nagar neighbourhood (3×3 blocks, park, temple, shops, parked autos), third-person character with procedural idle/walk/run/jump/interact animation, WASD, mouse look, sprint, jump with coyote time, Rapier kinematic character controller (gravity, curbs/steps, slopes, collisions), camera collision, pause and settings menu, Tab map, one interactable (the notice board).
 - [x] **Phase 2: Game interactions.** 18 pedestrians walking the footpaths and zebra crossings (keeping left, yielding to the player); litter, wet/dry sorting stations and a garbage heap; the first mission, *Clean up Bharathi Street*, given by Meena, with pickup, sorting and wrong-bin feedback; XP, levels, toasts and banners; a mission tracker and map markers; a ground ring under the targeted object. The street visibly changes: stains fade as you sort, then the heap goes and bunting, marigold planters and a kolam appear. Progress is in memory until Phase 3 adds accounts and saving.
-- [ ] Phase 3: Game systems
+- [x] **Phase 3: Game systems.** PostgreSQL schema with raw SQL migrations; NestJS API; Auth.js accounts (email magic links through SES, stubbed to a local outbox in development, and optional Google); guest play with saves in the browser that move to the account on sign-in; account saves with optimistic concurrency; stats and seven achievements, checked again by the server; a profile tab; a mini-map; neighbourhood goals and totals from every player on the map.
 - [ ] Phase 4: Multiplayer
 - [ ] Phase 5: Expansion
