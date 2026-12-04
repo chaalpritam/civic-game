@@ -7,6 +7,7 @@ import { useProgress } from "../core/progress";
 import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
 import { MissionTracker } from "./MissionTracker";
+import { MiniMap } from "./MiniMap";
 
 export function HUD() {
   return (
@@ -14,6 +15,7 @@ export function HUD() {
       <Location />
       <XpBar />
       <MissionTracker />
+      <MiniMap />
       <Toasts />
       <BannerView />
       <Prompt />

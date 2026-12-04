@@ -37,6 +37,8 @@ export interface Settings {
   sensitivity: number; // 0.2 – 3
   invertY: boolean;
   showFps: boolean;
+  /** Saved settings from before the mini-map existed lack this, so off-by-default reads as "shown". */
+  hideMinimap?: boolean;
 }
 
 interface GameStore {

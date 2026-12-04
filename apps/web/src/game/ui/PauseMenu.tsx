@@ -56,6 +56,7 @@ export function PauseMenu() {
                 />
               </label>
               <Toggle label="Invert vertical look" checked={settings.invertY} onChange={(v) => update({ invertY: v })} />
+              <Toggle label="Show mini-map" checked={!settings.hideMinimap} onChange={(v) => update({ hideMinimap: !v })} />
               <Toggle label="Show FPS" checked={settings.showFps} onChange={(v) => update({ showFps: v })} />
             </div>
           ) : (
