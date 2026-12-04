@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import { WsAdapter } from "@nestjs/platform-ws";
 import { AppModule } from "./app.module.js";
 import { loadConfig } from "./config.js";
 
@@ -13,6 +14,8 @@ try {
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix("v1");
+  // Native WebSockets (the ws library) for multiplayer, not Socket.IO.
+  app.useWebSocketAdapter(new WsAdapter(app));
   app.enableShutdownHooks();
   const { port, webOrigin } = loadConfig();
   app.enableCors({ origin: webOrigin, credentials: true });
