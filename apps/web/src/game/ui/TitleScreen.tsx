@@ -7,6 +7,8 @@ import { resumeGame } from "./useInput";
 
 export function TitleScreen() {
   const ready = useGame((s) => s.ready);
+  const accountStatus = useGame((s) => s.accountStatus);
+  const account = useGame((s) => s.account);
   return (
     <div className="absolute inset-0 flex items-end bg-gradient-to-r from-black/80 via-black/45 to-transparent sm:items-center">
       <div className="w-full max-w-xl px-8 pb-12 sm:px-16 sm:pb-0">
@@ -24,7 +26,23 @@ export function TitleScreen() {
           {ready && <span className="transition group-hover:translate-x-1">→</span>}
         </button>
 
-        <div className="mt-10 hidden sm:block">
+        <p className="mt-4 h-5 text-sm text-white/70">
+          {accountStatus === "signed-in" && (
+            <>
+              Playing as <span className="font-semibold text-white">{account?.name ?? account?.email}</span>
+            </>
+          )}
+          {accountStatus === "guest" && (
+            <>
+              Playing as a guest ·{" "}
+              <a href="/signin?callbackUrl=/" className="font-semibold text-amber-300 underline-offset-4 hover:underline">
+                Sign in to save your progress
+              </a>
+            </>
+          )}
+        </p>
+
+        <div className="mt-8 hidden sm:block">
           <ControlsList compact />
         </div>
         <p className="mt-8 text-xs text-white/40">Desktop browser with keyboard and mouse recommended.</p>
