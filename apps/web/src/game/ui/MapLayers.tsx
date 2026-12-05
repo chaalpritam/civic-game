@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useRef } from "react";
 import { useNet } from "../net/store";
 import { sampleRemote, type RemoteView } from "../net/remotes";
-import { CITY, EXTENT, INNER, LAYOUT, NOTICE_BOARD, PARK_NAME, TEMPLE_NAME } from "../world/layout";
+import { BOUNDS, CITY, INNER, LAKE, LAKE_NAME, LAYOUT, MARKET_NAME, NOTICE_BOARD, PARK_NAME, TEMPLE_NAME } from "../world/layout";
 import { useProgress } from "../core/progress";
 import { CLEANUP_ID, LITTER, MEENA, STATIONS, useCleanup } from "../missions/cleanup";
 import { TREE_SPOTS } from "@civic/shared";
@@ -12,15 +12,17 @@ import { useSharedWorld } from "../net/world";
 
 /** SVG layers shared by the full map and the mini-map. World x/z map to SVG x/y; north is up (−z). */
 
-const LOT_COLOR = { residential: "#3b3a36", park: "#3f6b34", temple: "#5a4c35" } as const;
+const LOT_COLOR = { residential: "#3b3a36", park: "#3f6b34", temple: "#5a4c35", market: "#6b5a45", lake: "#3f6b34" } as const;
 const temple = LAYOUT.blocks.find((b) => b.kind === "temple")!;
 const park = LAYOUT.blocks.find((b) => b.kind === "park")!;
+const lake = LAYOUT.blocks.find((b) => b.kind === "lake")!;
+const market = LAYOUT.blocks.find((b) => b.kind === "market")!;
 
 /** Roads, blocks, buildings and landmarks; street and place names when labels is set. */
 export function CityLayer({ labels = true }: { labels?: boolean }) {
   return (
     <g>
-      <rect x={-EXTENT} y={-EXTENT} width={EXTENT * 2} height={EXTENT * 2} fill="#4a4e55" />
+      <rect x={BOUNDS.minX} y={BOUNDS.minZ} width={BOUNDS.maxX - BOUNDS.minX} height={BOUNDS.maxZ - BOUNDS.minZ} fill="#4a4e55" />
       {LAYOUT.blocks.map((b) => (
         <g key={b.id}>
           <rect x={b.cx - CITY.block / 2} y={b.cz - CITY.block / 2} width={CITY.block} height={CITY.block} fill="#8d877b" />
@@ -35,6 +37,9 @@ export function CityLayer({ labels = true }: { labels?: boolean }) {
         .map((b) => (
           <rect key={b.id} x={b.x - b.w / 2} y={b.z - b.d / 2} width={b.w} height={b.d} fill={b.color} opacity={0.85} rx={0.4} />
         ))}
+      {/* Lake and its path */}
+      <circle cx={lake.cx} cy={lake.cz} r={LAKE.path} fill="#b9ae98" />
+      <circle cx={lake.cx} cy={lake.cz} r={LAKE.r} fill="#2f7fb8" />
       {/* Gopuram */}
       <rect x={temple.cx - 5} y={temple.cz + 7} width={10} height={7} fill="#d94f30" />
 
@@ -43,11 +48,11 @@ export function CityLayer({ labels = true }: { labels?: boolean }) {
           {LAYOUT.roads.map((r) => {
             const pos = r.center;
             return r.axis === "x" ? (
-              <text key={r.id} x={-EXTENT + 10} y={pos + 1.2} fontSize={3} fill="#e8e8e8" fontWeight={600}>
+              <text key={r.id} x={r.from + 10} y={pos + 1.2} fontSize={3} fill="#e8e8e8" fontWeight={600}>
                 {r.name}
               </text>
             ) : (
-              <text key={r.id} x={pos + 1.2} y={-EXTENT + 10} fontSize={3} fill="#e8e8e8" fontWeight={600} transform={`rotate(90 ${pos + 1.2} ${-EXTENT + 10})`}>
+              <text key={r.id} x={pos + 1.2} y={BOUNDS.minZ + 10} fontSize={3} fill="#e8e8e8" fontWeight={600} transform={`rotate(90 ${pos + 1.2} ${BOUNDS.minZ + 10})`}>
                 {r.name}
               </text>
             );
@@ -57,6 +62,12 @@ export function CityLayer({ labels = true }: { labels?: boolean }) {
           </text>
           <text x={temple.cx} y={temple.cz + 18.8} fontSize={2.8} fill="#fff" fontWeight={700} textAnchor="middle">
             {TEMPLE_NAME}
+          </text>
+          <text x={lake.cx} y={lake.cz + 1.2} fontSize={3.4} fill="#fff" fontWeight={700} textAnchor="middle">
+            {LAKE_NAME}
+          </text>
+          <text x={market.cx} y={market.cz - 14} fontSize={3.2} fill="#fff" fontWeight={700} textAnchor="middle">
+            {MARKET_NAME}
           </text>
         </g>
       )}

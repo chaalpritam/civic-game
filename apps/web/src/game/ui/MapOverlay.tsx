@@ -2,12 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
-import { EXTENT, NEIGHBOURHOOD, locate } from "../world/layout";
+import { CURRENT_CITY, neighbourhoodAt } from "@civic/shared";
+import { BOUNDS, locate } from "../world/layout";
 import { Key } from "./Key";
 import { CityLayer, MissionMarkers, NoticeMarker, OtherPlayers, PlayerArrow, arrowTransform } from "./MapLayers";
 import { NeighbourhoodPanel } from "./NeighbourhoodPanel";
 
-const VIEW = EXTENT + 6;
+const PAD = 6;
+const VIEW_BOX = `${BOUNDS.minX - PAD} ${BOUNDS.minZ - PAD} ${BOUNDS.maxX - BOUNDS.minX + PAD * 2} ${BOUNDS.maxZ - BOUNDS.minZ + PAD * 2}`;
+const ASPECT = (BOUNDS.maxX - BOUNDS.minX + PAD * 2) / (BOUNDS.maxZ - BOUNDS.minZ + PAD * 2);
 
 /** Full-screen top-down map (Tab). North is up (−z). */
 export function MapOverlay() {
@@ -19,7 +22,7 @@ export function MapOverlay() {
     const tick = () => {
       const p = runtime.player;
       arrow.current?.setAttribute("transform", arrowTransform(p.position.x, p.position.z, p.facing));
-      if (place.current) place.current.textContent = locate(p.position.x, p.position.z);
+      if (place.current) place.current.textContent = `${locate(p.position.x, p.position.z)}, ${neighbourhoodAt(p.position.x).name}`;
       raf = requestAnimationFrame(tick);
     };
     tick();
@@ -28,20 +31,21 @@ export function MapOverlay() {
 
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-black/70 p-6 backdrop-blur-sm">
-      <div className="flex w-full max-w-[min(80vh,900px)] items-end justify-between text-white">
+      <div className="flex w-full max-w-7xl items-end justify-between text-white">
         <div>
           <p className="text-xs font-semibold tracking-[0.35em] text-amber-300 uppercase">Map</p>
-          <h2 className="text-3xl font-black">{NEIGHBOURHOOD}</h2>
+          <h2 className="text-3xl font-black">{CURRENT_CITY.name}</h2>
         </div>
         <p className="text-sm text-white/70">
-          You are on <span ref={place} className="font-semibold text-white" />
+          You are at <span ref={place} className="font-semibold text-white" />
         </p>
       </div>
 
-      <div className="flex w-full items-start justify-center gap-5">
+      <div className="flex w-full max-w-7xl items-start justify-center gap-5">
         <svg
-          viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
-          className="aspect-square w-full max-w-[min(80vh,900px)] min-w-0 rounded-2xl border border-white/10 bg-[#22252a] shadow-2xl"
+          viewBox={VIEW_BOX}
+          style={{ aspectRatio: ASPECT }}
+          className="max-h-[70vh] w-full min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#22252a] shadow-2xl"
         >
           <CityLayer />
           <NoticeMarker />
