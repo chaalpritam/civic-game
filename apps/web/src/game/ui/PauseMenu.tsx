@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useGame } from "../core/store";
 import { ControlsList } from "./Key";
 import { ProfilePanel } from "./ProfilePanel";
+import { Wardrobe } from "./Wardrobe";
 import { resumeGame } from "./useInput";
 
-type Tab = "profile" | "settings" | "controls";
+type Tab = "profile" | "character" | "settings" | "controls";
 
 export function PauseMenu() {
   const [tab, setTab] = useState<Tab>("profile");
@@ -14,7 +15,8 @@ export function PauseMenu() {
   const update = useGame((s) => s.updateSettings);
 
   return (
-    <div className="absolute inset-0 flex bg-black/55 backdrop-blur-sm">
+    // The character tab keeps the world clear so you can see your character change.
+    <div className={`absolute inset-0 flex ${tab === "character" ? "" : "bg-black/55 backdrop-blur-sm"}`}>
       <div className="flex w-full max-w-lg flex-col gap-10 overflow-y-auto [&>*]:shrink-0 bg-gradient-to-r from-black/70 to-transparent px-10 py-14 sm:px-16">
         <div>
           <p className="text-xs font-semibold tracking-[0.35em] text-amber-300 uppercase">Paused</p>
@@ -28,6 +30,9 @@ export function PauseMenu() {
           <MenuButton active={tab === "profile"} onClick={() => setTab("profile")}>
             Profile
           </MenuButton>
+          <MenuButton active={tab === "character"} onClick={() => setTab("character")}>
+            Character
+          </MenuButton>
           <MenuButton active={tab === "settings"} onClick={() => setTab("settings")}>
             Settings
           </MenuButton>
@@ -39,6 +44,8 @@ export function PauseMenu() {
         <section className="min-h-64 text-white">
           {tab === "profile" ? (
             <ProfilePanel />
+          ) : tab === "character" ? (
+            <Wardrobe />
           ) : tab === "settings" ? (
             <div className="space-y-6">
               <label className="block">
