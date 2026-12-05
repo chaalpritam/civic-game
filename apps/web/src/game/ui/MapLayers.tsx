@@ -6,6 +6,9 @@ import { sampleRemote, type RemoteView } from "../net/remotes";
 import { CITY, EXTENT, INNER, LAYOUT, NOTICE_BOARD, PARK_NAME, TEMPLE_NAME } from "../world/layout";
 import { useProgress } from "../core/progress";
 import { CLEANUP_ID, LITTER, MEENA, STATIONS, useCleanup } from "../missions/cleanup";
+import { TREE_SPOTS } from "@civic/shared";
+import { KAVYA, PLANT_ID } from "../missions/planting";
+import { useSharedWorld } from "../net/world";
 
 /** SVG layers shared by the full map and the mini-map. World x/z map to SVG x/y; north is up (−z). */
 
@@ -72,8 +75,8 @@ export function NoticeMarker() {
   );
 }
 
-export /** Mission objectives: the giver while available, then stations and remaining litter. */
-function MissionMarkers() {
+/** Clean-up objectives: the giver while available, then stations and remaining litter. */
+function CleanupMarkers() {
   const status = useProgress((s) => s.missions[CLEANUP_ID] ?? "available");
   const collected = useCleanup((s) => s.collected);
   if (status === "complete") return null;
@@ -156,6 +159,41 @@ export function OtherPlayers({ labels = false }: { labels?: boolean }) {
           )}
         </g>
       ))}
+    </g>
+  );
+}
+
+/** Park drive: Kavya while it is on offer, then the empty beds. */
+function PlantMarkers() {
+  const status = useProgress((s) => s.missions[PLANT_ID] ?? "available");
+  const planted = useSharedWorld((s) => s.planted);
+  const remaining = TREE_SPOTS.filter((t) => planted[t.id] === undefined);
+  if (status === "complete" || remaining.length === 0) return null;
+  if (status === "available") {
+    return (
+      <g transform={`translate(${KAVYA.x} ${KAVYA.z})`}>
+        <circle r={3} fill="#7cb342" stroke="#000" strokeWidth={0.5} />
+        <text y={1.2} fontSize={3.6} fontWeight={900} textAnchor="middle" fill="#000">
+          !
+        </text>
+      </g>
+    );
+  }
+  return (
+    <g>
+      {remaining.map((t) => (
+        <circle key={t.id} cx={t.x} cy={t.z} r={1.4} fill="#7cb342" stroke="#1b5e20" strokeWidth={0.5} />
+      ))}
+    </g>
+  );
+}
+
+/** Every mission's objectives. */
+export function MissionMarkers() {
+  return (
+    <g>
+      <CleanupMarkers />
+      <PlantMarkers />
     </g>
   );
 }

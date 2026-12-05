@@ -1,6 +1,10 @@
 "use client";
 
+import { TREE_SPOTS } from "@civic/shared";
 import { useProgress } from "../core/progress";
+import { PLANT_ID, PLANT_TITLE, usePlanting } from "../missions/planting";
+import { useNet } from "../net/store";
+import { sharedProgress, useSharedWorld } from "../net/world";
 import { CARRY_LIMIT, CLEANUP_ID, CLEANUP_TITLE, LITTER, LITTER_TYPES, litterById, useCleanup } from "../missions/cleanup";
 
 function Objective({ done, text, count }: { done: boolean; text: string; count?: string }) {
@@ -13,8 +17,9 @@ function Objective({ done, text, count }: { done: boolean; text: string; count?:
   );
 }
 
-/** Compact current-mission panel under the XP bar. */
-export function MissionTracker() {
+const PANEL = "w-72 rounded-xl bg-black/45 p-4 text-sm backdrop-blur-sm drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]";
+
+function CleanupTracker() {
   const status = useProgress((s) => s.missions[CLEANUP_ID] ?? "available");
   const collected = useCleanup((s) => s.collected.length);
   const sorted = useCleanup((s) => s.sorted);
@@ -23,7 +28,7 @@ export function MissionTracker() {
   if (status === "complete") return null;
 
   return (
-    <div className="absolute top-20 right-6 w-72 rounded-xl bg-black/45 p-4 text-sm backdrop-blur-sm drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
+    <div className={PANEL}>
       <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">
         {status === "available" ? "New mission" : "Mission"}
       </p>
@@ -58,6 +63,53 @@ export function MissionTracker() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function PlantTracker() {
+  const status = useProgress((s) => s.missions[PLANT_ID] ?? "available");
+  const planted = useSharedWorld((s) => sharedProgress(s).treesPlanted);
+  const known = useSharedWorld((s) => s.known);
+  const mine = usePlanting((s) => s.spot);
+  const helpers = useSharedWorld((s) => (mine ? (s.planting[mine]?.planters.length ?? 0) : 0));
+  const progress = useSharedWorld((s) => (mine ? (s.planting[mine]?.progress ?? 0) : 0));
+  const online = useNet((s) => s.status === "online");
+
+  // Only once the player has taken it on (or Kavya is offering it and the world is reachable).
+  if (status !== "active") return null;
+
+  return (
+    <div className={PANEL}>
+      <p className="text-[10px] font-bold tracking-[0.3em] text-emerald-300 uppercase">Multiplayer mission</p>
+      <p className="mt-0.5 font-bold">{PLANT_TITLE}</p>
+      <ul className="mt-2.5 space-y-1.5">
+        <Objective done={known && planted === TREE_SPOTS.length} text="Plant saplings in the park beds" count={known ? `${planted}/${TREE_SPOTS.length}` : "…"} />
+      </ul>
+      {mine ? (
+        <div className="mt-3 border-t border-white/10 pt-2.5">
+          <p className="text-[11px] text-white/70">
+            Planting{helpers > 1 ? ` with ${helpers - 1} ${helpers - 1 === 1 ? "neighbour" : "neighbours"}` : " alone"}
+          </p>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full rounded-full bg-emerald-400 transition-[width] duration-100" style={{ width: `${progress * 100}%` }} />
+          </div>
+        </div>
+      ) : (
+        <p className="mt-2.5 text-[11px] text-white/55">
+          {online ? "Faster with friends: up to three can plant one bed." : "Offline: planting resumes when you reconnect."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Active missions, stacked under the XP bar. */
+export function MissionTracker() {
+  return (
+    <div className="absolute top-20 right-6 flex flex-col gap-3">
+      <PlantTracker />
+      <CleanupTracker />
     </div>
   );
 }
