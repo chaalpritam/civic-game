@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { CLEAN_BHARATHI } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { useGame } from "../core/store";
+import { contributeSort } from "./community";
 
 /**
  * Mission 1: Clean up Bharathi Street.
@@ -152,6 +153,7 @@ export function deposit(bin: WasteKind) {
   const sorted = state.sorted + 1;
   useCleanup.setState({ carried: state.carried.slice(1), sorted });
   useProgress.getState().addStat("litterSorted");
+  contributeSort();
   useProgress.getState().addXp(XP_SORT, `${type.name} sorted`);
   if (sorted === LITTER.length) completeCleanup();
 }

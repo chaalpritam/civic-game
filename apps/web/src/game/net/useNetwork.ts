@@ -8,6 +8,7 @@ import { useGame } from "../core/store";
 import { useNet } from "./store";
 import { useSharedWorld } from "./world";
 import { onTreePlanted } from "../missions/planting";
+import { onChallengeUpdate } from "../missions/community";
 import { WorldSocket, worldSocketUrl } from "./socket";
 
 /** The live connection, for code outside React (missions, the player). */
@@ -60,7 +61,11 @@ export function useNetwork() {
         useSharedWorld.setState((s) => ({ planted: { ...s.planted, [spot]: at } }));
         onTreePlanted(spot, by);
       }),
-      socket.on("challenge", (challenge) => useSharedWorld.setState({ challenge })),
+      socket.on("challenge", (challenge) => {
+        const prev = useSharedWorld.getState().challenge;
+        useSharedWorld.setState({ challenge });
+        onChallengeUpdate(prev, challenge);
+      }),
       socket.on("joined", (player) => {
         useNet.setState((s) => ({ players: { ...s.players, [player.id]: player } }));
         useGame.getState().notify(`${player.name} arrived in Thiru Nagar`);

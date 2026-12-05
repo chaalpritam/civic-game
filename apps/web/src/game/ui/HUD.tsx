@@ -9,12 +9,14 @@ import { Key } from "./Key";
 import { MissionTracker } from "./MissionTracker";
 import { MiniMap } from "./MiniMap";
 import { PresencePill } from "./Presence";
+import { ChallengeBar } from "./ChallengeBar";
 
 export function HUD() {
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
       <Location />
       <PresencePill />
+      <ChallengeBar />
       <XpBar />
       <MissionTracker />
       <MiniMap />
