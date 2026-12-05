@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
 import { EXTENT, NEIGHBOURHOOD, locate } from "../world/layout";
 import { Key } from "./Key";
-import { CityLayer, MissionMarkers, NoticeMarker, PlayerArrow, arrowTransform } from "./MapLayers";
+import { CityLayer, MissionMarkers, NoticeMarker, OtherPlayers, PlayerArrow, arrowTransform } from "./MapLayers";
 import { NeighbourhoodPanel } from "./NeighbourhoodPanel";
 
 const VIEW = EXTENT + 6;
@@ -46,6 +46,7 @@ export function MapOverlay() {
           <CityLayer />
           <NoticeMarker />
           <MissionMarkers />
+          <OtherPlayers labels />
           <PlayerArrow ref={arrow} />
         </svg>
         <div className="hidden shrink-0 lg:block">
@@ -59,6 +60,9 @@ export function MapOverlay() {
         </span>
         <span className="flex items-center gap-2">
           <span className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-amber-400" /> Mission
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-sky-400" /> Other citizens
         </span>
         <span className="flex items-center gap-2">
           <span className="inline-block h-3 w-3 rounded-sm bg-emerald-600" />

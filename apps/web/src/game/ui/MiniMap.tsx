@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
-import { CityLayer, MissionMarkers, NoticeMarker, PlayerArrow, arrowTransform } from "./MapLayers";
+import { CityLayer, MissionMarkers, NoticeMarker, OtherPlayers, PlayerArrow, arrowTransform } from "./MapLayers";
 
 /** Metres of the city shown across the mini-map. */
 const SPAN = 70;
@@ -34,6 +34,7 @@ export function MiniMap() {
         <CityLayer labels={false} />
         <NoticeMarker />
         <MissionMarkers />
+        <OtherPlayers />
         <PlayerArrow ref={arrow} />
       </svg>
       <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[10px] font-black text-amber-300">N</span>
