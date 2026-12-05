@@ -18,6 +18,7 @@ import { CleanStreet } from "./world/CleanStreet";
 import { Player } from "./player/Player";
 import { Pedestrians } from "./npc/Pedestrians";
 import { Meena } from "./npc/Meena";
+import { Kavya } from "./npc/Kavya";
 import { RemotePlayers } from "./net/RemotePlayers";
 import { ParkBeds } from "./world/ParkBeds";
 
@@ -48,6 +49,7 @@ export function Scene() {
         <FocusMarker />
         <Pedestrians />
         <Meena />
+        <Kavya />
         <RemotePlayers />
         <Player />
         <ReadySignal />
