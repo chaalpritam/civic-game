@@ -9,7 +9,8 @@
     "dev": "nest start --watch --preserveWatchOutput",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "bots": "node scripts/bots.mjs"
   },
   "dependencies": {
     "@civic/shared": "workspace:^",
