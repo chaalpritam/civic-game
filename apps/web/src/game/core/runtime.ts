@@ -39,6 +39,11 @@ export const runtime = {
     interactUntil: 0,
     /** Metres walked since the last flush into the stats. */
     distancePending: 0,
+    /**
+     * A continuous action at a point (e.g. planting): the player faces it and
+     * plays the interact pose until it ends. Any movement input cancels it.
+     */
+    channel: null as { x: number; z: number } | null,
   },
 };
 

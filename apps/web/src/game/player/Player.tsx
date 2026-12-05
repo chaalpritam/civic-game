@@ -104,6 +104,10 @@ export function Player() {
       wx /= len;
       wz /= len;
     }
+    if (p.channel) {
+      if (len > 0) p.channel = null;
+      else s.faceTarget = Math.atan2(p.channel.x - p.position.x, p.channel.z - p.position.z);
+    }
     const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
     const targetSpeed = len > 0 ? (sprint ? RUN_SPEED : WALK_SPEED) : 0;
 
@@ -183,7 +187,7 @@ export function Player() {
     p.position.set(next.x, next.y - FOOT_OFFSET, next.z);
     p.speed = grounded ? speed : 0;
     p.grounded = grounded;
-    p.action = interacting
+    p.action = interacting || p.channel
       ? "interact"
       : !grounded
         ? s.vy > 0
