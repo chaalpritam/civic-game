@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import {
-  PLACES,
+  ALL_PLACES,
   emptyProgress,
   levelForXp,
   type MissionStatus,
@@ -57,7 +57,7 @@ export const useProgress = create<ProgressStore>()((set, get) => ({
   addStat: (stat, amount = 1) => set((s) => ({ stats: { ...s.stats, [stat]: s.stats[stat] + amount } })),
   visit: (place) => {
     const { stats } = get();
-    if (!PLACES.includes(place) || stats.placesVisited.includes(place)) return;
+    if (!ALL_PLACES.includes(place) || stats.placesVisited.includes(place)) return;
     set({ stats: { ...stats, placesVisited: [...stats.placesVisited, place] } });
   },
 }));

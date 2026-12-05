@@ -1,6 +1,6 @@
 "use client";
 
-import { ACHIEVEMENTS, levelForXp, xpForLevel } from "@civic/shared";
+import { ACHIEVEMENTS, ERI_PLACES, PLACES, levelForXp, xpForLevel } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { useGame } from "../core/store";
 
@@ -102,7 +102,10 @@ export function ProfilePanel() {
         <dt className="text-white/60">Distance walked</dt>
         <dd className="text-right font-mono">{(stats.distanceWalked / 1000).toFixed(2)} km</dd>
         <dt className="text-white/60">Places visited</dt>
-        <dd className="text-right font-mono">{stats.placesVisited.length}/10</dd>
+        <dd className="text-right font-mono">
+          {stats.placesVisited.filter((p) => PLACES.includes(p)).length}/{PLACES.length}
+          <span className="text-white/50"> · Eri Karai {stats.placesVisited.filter((p) => ERI_PLACES.includes(p)).length}/{ERI_PLACES.length}</span>
+        </dd>
       </dl>
     </div>
   );

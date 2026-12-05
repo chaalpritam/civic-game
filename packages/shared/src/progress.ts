@@ -1,5 +1,8 @@
 import { MISSIONS, type MissionStatus } from "./missions";
-import { PLACES } from "./places";
+import { ERI_PLACES, PLACES } from "./places";
+
+/** Every named place in the city (Thiru Nagar's and Eri Karai's). */
+export const ALL_PLACES: readonly string[] = [...PLACES, ...ERI_PLACES];
 
 /**
  * The saved state of one player. The same shape is stored in localStorage for
@@ -127,7 +130,7 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
       missionsCompleted: count(stats.missionsCompleted),
       perfectMissions: count(stats.perfectMissions),
       distanceWalked: count(stats.distanceWalked, MAX_DISTANCE),
-      placesVisited: idList(stats.placesVisited, PLACES),
+      placesVisited: idList(stats.placesVisited, ALL_PLACES),
       saplingsPlanted: count(stats.saplingsPlanted),
       coopPlantings: count(stats.coopPlantings),
       challengeContributions: count(stats.challengeContributions),

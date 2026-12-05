@@ -33,9 +33,10 @@ export function HUD() {
 
 function Location() {
   const location = useGame((s) => s.location);
+  const district = useGame((s) => s.district) || NEIGHBOURHOOD;
   return (
     <div className="absolute top-5 left-6 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
-      <p className="text-[11px] font-semibold tracking-[0.3em] text-amber-300 uppercase">{NEIGHBOURHOOD}</p>
+      <p className="text-[11px] font-semibold tracking-[0.3em] text-amber-300 uppercase">{district}</p>
       <p key={location} className="animate-[fadeIn_0.4s_ease-out] text-lg font-bold">
         {location}
       </p>

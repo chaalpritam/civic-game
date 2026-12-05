@@ -17,6 +17,7 @@ import { useProgress } from "../core/progress";
 import { labelOf, nearestInteractable } from "../core/interactions";
 import { SPAWN, groundY, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
+import { neighbourhoodAt } from "@civic/shared";
 
 const STEP = 1 / 60; // matches <Physics timeStep>
 const WALK_SPEED = 3.8;
@@ -207,6 +208,12 @@ export function Player() {
       if (store.location !== place) {
         store.setLocation(place);
         progress.visit(place);
+      }
+      const district = neighbourhoodAt(next.x);
+      if (store.district !== district.name) {
+        // Greet the player when they cross into another neighbourhood (not on spawn).
+        if (store.district) store.showBanner({ kicker: "Welcome to", title: district.name, detail: district.tagline });
+        store.setDistrict(district.name);
       }
       if (p.distancePending >= 1) {
         progress.addStat("distanceWalked", Math.floor(p.distancePending));

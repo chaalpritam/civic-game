@@ -49,6 +49,8 @@ interface GameStore {
   prompt: string | null;
   dialog: Dialog | null;
   location: string;
+  /** Name of the neighbourhood the player is in. */
+  district: string;
   account: Profile | null;
   accountStatus: AccountStatus;
   sync: SyncStatus;
@@ -62,6 +64,7 @@ interface GameStore {
   openDialog: (dialog: Dialog) => void;
   closeDialog: () => void;
   setLocation: (location: string) => void;
+  setDistrict: (district: string) => void;
   setAccount: (account: Profile | null) => void;
   setSync: (sync: SyncStatus) => void;
   notify: (text: string, tone?: ToastTone) => void;
@@ -82,6 +85,7 @@ export const useGame = create<GameStore>()(
       prompt: null,
       dialog: null,
       location: "",
+      district: "",
       account: null,
       accountStatus: "loading",
       sync: "idle",
@@ -95,6 +99,7 @@ export const useGame = create<GameStore>()(
       openDialog: (dialog) => set({ dialog }),
       closeDialog: () => set({ dialog: null }),
       setLocation: (location) => set({ location }),
+      setDistrict: (district) => set({ district }),
       setAccount: (account) => set({ account, accountStatus: account ? "signed-in" : "guest" }),
       setSync: (sync) => set({ sync }),
       notify: (text, tone = "info") =>

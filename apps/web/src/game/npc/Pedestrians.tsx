@@ -9,7 +9,8 @@ import { groundY, mulberry32 } from "../world/layout";
 import { CharacterModel, type AnimState, type Outfit } from "../player/CharacterModel";
 import { NAV } from "./navGraph";
 
-const COUNT = 18;
+/** Walkers across both neighbourhoods. */
+const COUNT = 34;
 const STEP = 1 / 60;
 const LANE = 0.45; // walkers keep to the left of the walking line, as on Indian streets
 const VISIBLE_RANGE = 75;
