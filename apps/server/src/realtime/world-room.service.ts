@@ -114,8 +114,10 @@ export class WorldRoom implements Broadcaster, OnModuleInit, OnModuleDestroy {
         client.state = msg.data;
         break;
       case "plant":
+        this.world.setPlanting(client, msg.data.spot, msg.data.active);
+        break;
       case "contribute":
-        // Handled by the shared world (added in the following commits).
+        // Handled by the shared world (added in the next commit).
         break;
     }
   }
