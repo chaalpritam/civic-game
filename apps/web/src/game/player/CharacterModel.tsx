@@ -33,6 +33,8 @@ const DEFAULT_OUTFIT: Outfit = {
 };
 
 const localAnim = (): AnimState => runtime.player;
+/** How far the body rises to sit on a bicycle saddle. */
+const RIDE_SEAT_RAISE = 0.28;
 
 /**
  * Low-poly humanoid animated procedurally: idle, walk, run, jump/fall and
@@ -88,6 +90,21 @@ export function CharacterModel({ anim = localAnim, outfit = DEFAULT_OUTFIT }: { 
       armRz = -0.55;
       lean = 0.05;
       bob = 0;
+    }
+
+    if (a.action === "ride") {
+      // Seated on a bicycle: thighs forward, pedalling with the wheels, hands on the bars.
+      phase.current += dt * a.speed * 2.2;
+      const crank = Math.sin(phase.current) * 0.42;
+      legLx = -1.05 + crank;
+      legRx = -1.05 - crank;
+      armLx = -1.05;
+      armRx = -1.05;
+      armLz = 0.08;
+      armRz = -0.08;
+      lean = 0.32;
+      headX = -0.2;
+      bob = RIDE_SEAT_RAISE;
     }
 
     if (a.action === "interact") {
