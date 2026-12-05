@@ -21,6 +21,7 @@ import { Meena } from "./npc/Meena";
 import { Kavya } from "./npc/Kavya";
 import { RemotePlayers } from "./net/RemotePlayers";
 import { ParkBeds } from "./world/ParkBeds";
+import { FestivalLights } from "./world/FestivalLights";
 
 function ReadySignal() {
   useEffect(() => {
@@ -40,6 +41,7 @@ export function Scene() {
         <Vehicles />
         <Park />
         <ParkBeds />
+        <FestivalLights />
         <Temple />
         <NoticeBoard />
         <StreetGrime />
