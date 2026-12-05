@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   CapsuleCollider,
@@ -17,6 +17,7 @@ import { useProgress } from "../core/progress";
 import { labelOf, nearestInteractable } from "../core/interactions";
 import { SPAWN, groundY, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
+import { outfitFor } from "./appearance";
 import { neighbourhoodAt } from "@civic/shared";
 
 const STEP = 1 / 60; // matches <Physics timeStep>
@@ -43,6 +44,8 @@ function lerpAngle(a: number, b: number, t: number) {
 }
 
 export function Player() {
+  const appearance = useProgress((s) => s.appearance);
+  const outfit = useMemo(() => outfitFor(appearance), [appearance]);
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<RapierCollider>(null);
   const visual = useRef<Group>(null);
@@ -276,7 +279,7 @@ export function Player() {
       <CapsuleCollider ref={collider} args={[CAPSULE_HALF, CAPSULE_RADIUS]} />
       <group ref={visual}>
         <group ref={model} position={[0, -FOOT_OFFSET, 0]}>
-          <CharacterModel />
+          <CharacterModel outfit={outfit} />
         </group>
       </group>
     </RigidBody>
