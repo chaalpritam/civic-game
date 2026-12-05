@@ -5,6 +5,8 @@
  * own movement and intentions, which the server validates.
  */
 
+import { CURRENT_CITY } from "./neighbourhoods";
+
 export const NET_ACTIONS = ["idle", "walk", "run", "jump", "fall", "interact"] as const;
 export type NetAction = (typeof NET_ACTIONS)[number];
 
@@ -92,8 +94,9 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const ID = /^[a-z0-9-]{1,40}$/;
 
-/** World bounds a reported position is clamped to (a little beyond the playable edge). */
-const BOUND = 90;
+/** A reported position is clamped to the city, plus a little slack. */
+const SLACK = 10;
+const { minX, maxX, minZ, maxZ } = CURRENT_CITY.bounds;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function parseNetState(v: unknown): NetState | null {
@@ -101,7 +104,7 @@ export function parseNetState(v: unknown): NetState | null {
   if (!finite(v.f) || !finite(v.s) || !NET_ACTIONS.includes(v.a as NetAction)) return null;
   const [x, y, z] = v.p as number[];
   return {
-    p: [clamp(x, -BOUND, BOUND), clamp(y, -5, 40), clamp(z, -BOUND, BOUND)],
+    p: [clamp(x, minX - SLACK, maxX + SLACK), clamp(y, -5, 40), clamp(z, minZ - SLACK, maxZ + SLACK)],
     f: v.f % (Math.PI * 2),
     s: clamp(v.s, 0, 12),
     a: v.a as NetAction,

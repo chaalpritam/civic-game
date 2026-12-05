@@ -5,8 +5,8 @@ import { fromRow, parseClientMessage, toRow } from "./protocol";
 const move = (data: unknown) => JSON.stringify({ event: "move", data });
 
 test("accepts a valid move and clamps it to the world", () => {
-  const msg = parseClientMessage(move({ p: [500, 2, -3], f: 1, s: 30, a: "run" }));
-  assert.deepEqual(msg, { event: "move", data: { p: [90, 2, -3], f: 1, s: 12, a: "run" } });
+  const msg = parseClientMessage(move({ p: [500, 2, -300], f: 1, s: 30, a: "run" }));
+  assert.deepEqual(msg, { event: "move", data: { p: [240, 2, -90], f: 1, s: 12, a: "run" } });
 });
 
 test("rejects malformed messages", () => {
