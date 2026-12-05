@@ -249,3 +249,31 @@ export function kolamTexture() {
     }
   });
 }
+
+/** A player's name on a rounded dark pill, for the tag above their head. Not cached: one per player. */
+export function nameTagTexture(name: string, highlight = false): Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.font = "700 54px system-ui, sans-serif";
+  const w = Math.min(500, ctx.measureText(name).width + 64);
+  const x = (512 - w) / 2;
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.beginPath();
+  ctx.roundRect(x, 24, w, 80, 40);
+  ctx.fill();
+  if (highlight) {
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(name, 256, 66, 460);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}

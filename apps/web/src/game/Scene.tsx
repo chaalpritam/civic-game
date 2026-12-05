@@ -18,6 +18,7 @@ import { CleanStreet } from "./world/CleanStreet";
 import { Player } from "./player/Player";
 import { Pedestrians } from "./npc/Pedestrians";
 import { Meena } from "./npc/Meena";
+import { RemotePlayers } from "./net/RemotePlayers";
 
 function ReadySignal() {
   useEffect(() => {
@@ -45,6 +46,7 @@ export function Scene() {
         <FocusMarker />
         <Pedestrians />
         <Meena />
+        <RemotePlayers />
         <Player />
         <ReadySignal />
       </Physics>
