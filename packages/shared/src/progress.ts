@@ -14,6 +14,10 @@ export const ALL_PLACES: readonly string[] = [...PLACES, ...ERI_PLACES];
 export interface WorldState {
   /** Bharathi Street has been cleaned up. */
   bharathiClean: boolean;
+  /** Eri Karai's market footpaths have been cleared. */
+  footpathsClear: boolean;
+  /** Every elderly resident has been helped across. */
+  crossingsDone: boolean;
 }
 
 export interface PlayerStats {
@@ -31,6 +35,12 @@ export interface PlayerStats {
   coopPlantings: number;
   /** Items counted toward community challenges. */
   challengeContributions: number;
+  /** Metres ridden on a bicycle. */
+  distanceCycled: number;
+  /** Footpath obstructions cleared. */
+  obstructionsCleared: number;
+  /** Elderly residents helped across the road. */
+  peopleHelpedAcross: number;
 }
 
 /** In-progress state of the clean-up mission, so a reload resumes it. */
@@ -57,7 +67,7 @@ export function emptyProgress(): ProgressSnapshot {
     schema: 1,
     xp: 0,
     missions: {},
-    world: { bharathiClean: false },
+    world: { bharathiClean: false, footpathsClear: false, crossingsDone: false },
     stats: {
       litterCollected: 0,
       litterSorted: 0,
@@ -69,6 +79,9 @@ export function emptyProgress(): ProgressSnapshot {
       saplingsPlanted: 0,
       coopPlantings: 0,
       challengeContributions: 0,
+      distanceCycled: 0,
+      obstructionsCleared: 0,
+      peopleHelpedAcross: 0,
     },
     achievements: [],
     cleanup: { collected: [], carried: [], sorted: 0, mistakes: 0 },
@@ -125,7 +138,11 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
     ...base,
     xp: count(input.xp, MAX_XP),
     missions,
-    world: { bharathiClean: world.bharathiClean === true },
+    world: {
+      bharathiClean: world.bharathiClean === true,
+      footpathsClear: world.footpathsClear === true,
+      crossingsDone: world.crossingsDone === true,
+    },
     stats: {
       litterCollected: count(stats.litterCollected),
       litterSorted: count(stats.litterSorted),
@@ -137,6 +154,9 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
       saplingsPlanted: count(stats.saplingsPlanted),
       coopPlantings: count(stats.coopPlantings),
       challengeContributions: count(stats.challengeContributions),
+      distanceCycled: count(stats.distanceCycled, MAX_DISTANCE),
+      obstructionsCleared: count(stats.obstructionsCleared),
+      peopleHelpedAcross: count(stats.peopleHelpedAcross),
     },
     achievements: idList(input.achievements, knownAchievements),
     cleanup: {

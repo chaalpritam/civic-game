@@ -8,7 +8,7 @@ import { Vector3 } from "three";
 export const PITCH_MIN = -0.3;
 export const PITCH_MAX = 1.25;
 
-export type PlayerAction = "idle" | "walk" | "run" | "jump" | "fall" | "interact";
+export type PlayerAction = "idle" | "walk" | "run" | "jump" | "fall" | "interact" | "ride";
 
 export const runtime = {
   input: {

@@ -1,5 +1,5 @@
 import { CLEAN_BHARATHI } from "./missions";
-import { PLACES } from "./places";
+import { ERI_PLACES, PLACES } from "./places";
 import { levelForXp } from "./progression";
 import type { ProgressSnapshot } from "./progress";
 
@@ -82,6 +82,34 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: "Contribute to a community challenge.",
     xp: 25,
     earned: (p) => p.stats.challengeContributions >= 1,
+  },
+  {
+    id: "pedal-power",
+    title: "Pedal Power",
+    description: "Ride a bicycle 1 km around the city.",
+    xp: 25,
+    earned: (p) => p.stats.distanceCycled >= 1000,
+  },
+  {
+    id: "clear-path",
+    title: "Clear Path",
+    description: "Clear the footpaths around Eri Karai Market.",
+    xp: 25,
+    earned: (p) => p.world.footpathsClear,
+  },
+  {
+    id: "crossing-guardian",
+    title: "Crossing Guardian",
+    description: "Help every elderly resident across the road by the lake.",
+    xp: 50,
+    earned: (p) => p.world.crossingsDone,
+  },
+  {
+    id: "two-neighbourhoods",
+    title: "Two Neighbourhoods",
+    description: "Visit every street and landmark in Eri Karai as well as Thiru Nagar.",
+    xp: 50,
+    earned: (p) => [...PLACES, ...ERI_PLACES].every((place) => p.stats.placesVisited.includes(place)),
   },
 ];
 

@@ -8,7 +8,8 @@
 import { CURRENT_CITY } from "./neighbourhoods";
 import { parseAppearance, type Appearance } from "./appearance";
 
-export const NET_ACTIONS = ["idle", "walk", "run", "jump", "fall", "interact"] as const;
+// Append only: snapshot rows send the index.
+export const NET_ACTIONS = ["idle", "walk", "run", "jump", "fall", "interact", "ride"] as const;
 export type NetAction = (typeof NET_ACTIONS)[number];
 
 /** How often clients send their state, and the server broadcasts snapshots. */

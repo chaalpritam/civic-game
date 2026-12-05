@@ -40,8 +40,8 @@ export const CITY_GOALS: readonly CityGoal[] = [
     shared: true,
     done: (_, s) => s.challengeComplete,
   },
-  { id: "footpaths", title: "Clear blocked footpaths", available: false, done: () => false },
-  { id: "safe-crossings", title: "Help people cross safely", available: false, done: () => false },
+  { id: "footpaths", title: "Clear blocked footpaths", available: true, done: (w) => w.footpathsClear },
+  { id: "safe-crossings", title: "Help people cross safely", available: true, done: (w) => w.crossingsDone },
   { id: "sannathi-street", title: "Restore Sannathi Street", available: false, done: () => false },
 ];
 
