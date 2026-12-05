@@ -273,6 +273,17 @@ Open the URL in a desktop browser and click **Play**. The game captures the mous
 
 **Accounts:** sign in from the title screen or the pause menu's Profile tab, with an email magic link or (if `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set) Google. Email is stubbed locally: links are written to `apps/web/.local/outbox.jsonl`, printed in the web server log and listed at **http://localhost:3000/dev/outbox**. Set `EMAIL_TRANSPORT=ses`, `EMAIL_FROM` and `AWS_REGION` to send through AWS SES (the production default). Guest progress moves to your account when you first sign in.
 
+**Multiplayer:** everyone who opens the game joins the same Thiru Nagar over a native WebSocket (`/api/v1/ws`, proxied to the API like REST). Open a second browser window, or run bots, to see other players:
+
+```bash
+pnpm --filter @civic/server bots              # 3 simulated guests strolling round the park
+pnpm --filter @civic/server bots -- 2 --plant # bots that help plant the park beds
+pnpm --filter @civic/server bots -- 3 --sort  # bots that contribute to the community challenge
+pnpm --filter @civic/server world:reset       # undo the shared world (dev only), then restart the API
+```
+
+Talk to Kavya in the park to join the planting drive: press E at a bed to plant (E again or walk away to stop); it goes faster with up to three people at one bed. Sorting waste on Bharathi Street counts toward the community challenge, capped per player so it takes several people; when it is reached, festival lights go up for everyone.
+
 **Development aids** (dev server only), from the browser console:
 
 ```js
@@ -301,6 +312,8 @@ apps/web/                  Next.js app (the game client)
     world/*.tsx            Streets, buildings, props, park, temple, notice board,
                            litter, sorting stations, street grime and clean-up rewards
     missions/              Mission data, state and rules (cleanup.ts)
+    net/                   WebSocket client, presence and shared-world stores,
+                           snapshot interpolation, remote players
     npc/                   Pedestrian navigation graph and crowd, mission givers
     player/                Kinematic character controller, camera, character model
     ui/                    Title screen, HUD, mini-map, pause menu and profile,
@@ -312,17 +325,31 @@ apps/server/               NestJS API (REST under /v1; WebSockets come in Phase 
                            against the shared sessions table
   src/players/, progress/, city/
                            GET /v1/me, GET|PUT /v1/progress, GET /v1/city
+  src/realtime/            WebSocket gateway (/v1/ws), the live room (presence,
+                           10 Hz snapshots) and the shared world (planting,
+                           community challenge)
+  scripts/                 migrate, bots, world:reset
 packages/shared/           Rules and types used by both apps: places, missions,
                            levels, progress snapshots and validation,
-                           achievements, neighbourhood goals, API shapes
+                           achievements, neighbourhood goals, API shapes, the
+                           multiplayer protocol and shared-world definitions
 ```
 
 **How saving works.** The browser calls the API same-origin through a Next rewrite (`/api/v1/*` → `API_URL/v1/*`), so the Auth.js session cookie goes along and NestJS checks it against the `sessions` table. Progress is one JSON snapshot per player (`player_progress.data`), validated by the shared `parseProgress` on both sides. Each save names the version it was based on; a stale save gets 409 and the game loads the newer one. The server re-derives achievements from the snapshot and stores unlocks in `player_achievements`. There is no ORM: queries are hand-written SQL.
+
+**How multiplayer works.** Plain WebSockets (the `ws` library behind NestJS's WsAdapter; no Socket.IO) carry JSON `{ event, data }` messages defined in `packages/shared/src/protocol.ts`. The handshake must come from the web origin, and the Auth.js cookie identifies signed-in players; anyone else joins as a guest. Display names never include email addresses.
+
+- **Presence.** Clients send their position, facing, speed and action at 10 Hz when it changes. The server validates and clamps every message, rate-limits each connection and broadcasts compact snapshots at 10 Hz. Clients draw other players 150 ms in the past, blending the snapshots either side.
+- **The shared world is server-authoritative.** Clients only state intentions ("plant this bed", "I sorted an item"). The server checks the player is standing at the bed, advances planting faster with each helper, and counts challenge contributions within a per-player cap. It then broadcasts the result and stores it in `world_trees`, `community_challenges` and `challenge_contributions`.
+
+One API process hosts the neighbourhood's room in memory, up to 50 players. To scale out, run one room per neighbourhood with sticky routing; nothing in the protocol assumes a single server.
+
+Known limit: challenge contributions are reported by the client. The per-player cap, the rate limit and the Origin check keep it fair among ordinary players, but not against someone scripting many accounts.
 
 ### Status
 
 - [x] **Phase 1: Playable prototype.** Thiru Nagar neighbourhood (3×3 blocks, park, temple, shops, parked autos), third-person character with procedural idle/walk/run/jump/interact animation, WASD, mouse look, sprint, jump with coyote time, Rapier kinematic character controller (gravity, curbs/steps, slopes, collisions), camera collision, pause and settings menu, Tab map, one interactable (the notice board).
 - [x] **Phase 2: Game interactions.** 18 pedestrians walking the footpaths and zebra crossings (keeping left, yielding to the player); litter, wet/dry sorting stations and a garbage heap; the first mission, *Clean up Bharathi Street*, given by Meena, with pickup, sorting and wrong-bin feedback; XP, levels, toasts and banners; a mission tracker and map markers; a ground ring under the targeted object. The street visibly changes: stains fade as you sort, then the heap goes and bunting, marigold planters and a kolam appear. Progress is in memory until Phase 3 adds accounts and saving.
 - [x] **Phase 3: Game systems.** PostgreSQL schema with raw SQL migrations; NestJS API; Auth.js accounts (email magic links through SES, stubbed to a local outbox in development, and optional Google); guest play with saves in the browser that move to the account on sign-in; account saves with optimistic concurrency; stats and seven achievements, checked again by the server; a profile tab; a mini-map; neighbourhood goals and totals from every player on the map.
-- [ ] Phase 4: Multiplayer
+- [x] **Phase 4: Multiplayer.** Live presence over native WebSockets: other players with name tags, interpolated movement, an online count, arrival toasts, and dots on the map and mini-map. A shared, server-authoritative neighbourhood. A multiplayer mission, *Green Thiru Nagar Park*, given by Kavya: plant saplings together (faster with friends), and they grow into trees everyone sees. A community challenge, *Swachh Thiru Nagar*, where everyone's sorting counts toward one goal and festival lights go up when it is reached. Three new achievements, and dev scripts for bots and resetting the world.
 - [ ] Phase 5: Expansion
