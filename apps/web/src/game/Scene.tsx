@@ -22,6 +22,7 @@ import { Kavya } from "./npc/Kavya";
 import { RemotePlayers } from "./net/RemotePlayers";
 import { ParkBeds } from "./world/ParkBeds";
 import { FestivalLights } from "./world/FestivalLights";
+import { Lake } from "./world/Lake";
 
 function ReadySignal() {
   useEffect(() => {
@@ -41,6 +42,7 @@ export function Scene() {
         <Vehicles />
         <Park />
         <ParkBeds />
+        <Lake />
         <FestivalLights />
         <Temple />
         <NoticeBoard />
