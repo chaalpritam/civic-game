@@ -8,11 +8,13 @@ import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
 import { MissionTracker } from "./MissionTracker";
 import { MiniMap } from "./MiniMap";
+import { PresencePill } from "./Presence";
 
 export function HUD() {
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
       <Location />
+      <PresencePill />
       <XpBar />
       <MissionTracker />
       <MiniMap />

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { SEND_HZ, type ClientMessage, type NetState } from "@civic/shared";
 import { runtime } from "../core/runtime";
 import { clearRemotes, forgetRemote, pushSnapshot } from "./remotes";
+import { useGame } from "../core/store";
 import { useNet } from "./store";
 import { WorldSocket, worldSocketUrl } from "./socket";
 
@@ -40,15 +41,19 @@ export function useNetwork() {
     worldSocket = socket;
 
     const offs = [
+      socket.on("notice", ({ message }) => useGame.getState().notify(message, "warn")),
       socket.on("welcome", ({ you, players }) => {
         useNet.setState({ you, players: Object.fromEntries(players.map((p) => [p.id, p])) });
       }),
       socket.on("joined", (player) => {
         useNet.setState((s) => ({ players: { ...s.players, [player.id]: player } }));
+        useGame.getState().notify(`${player.name} arrived in Thiru Nagar`);
       }),
       socket.on("snapshot", ({ t, rows }) => pushSnapshot(t, rows, useNet.getState().you?.id ?? null)),
       socket.on("left", ({ id }) => {
         forgetRemote(id);
+        const name = useNet.getState().players[id]?.name;
+        if (name) useGame.getState().notify(`${name} left`);
         useNet.setState((s) => {
           const players = { ...s.players };
           delete players[id];
