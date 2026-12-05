@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { SEND_HZ, type ClientMessage, type NetState } from "@civic/shared";
 import { runtime } from "../core/runtime";
+import { useProgress } from "../core/progress";
 import { clearRemotes, forgetRemote, pushSnapshot } from "./remotes";
 import { useGame } from "../core/store";
 import { useNet } from "./store";
@@ -47,6 +48,7 @@ export function useNetwork() {
       socket.on("notice", ({ message }) => useGame.getState().notify(message, "warn")),
       socket.on("welcome", ({ you, players, world }) => {
         useNet.setState({ you, players: Object.fromEntries(players.map((p) => [p.id, p])) });
+        socket.send({ event: "appearance", data: useProgress.getState().appearance });
         useSharedWorld.setState({ known: true, ...world });
       }),
       socket.on("planting", ({ spot, state }) => {
@@ -69,6 +71,9 @@ export function useNetwork() {
       socket.on("joined", (player) => {
         useNet.setState((s) => ({ players: { ...s.players, [player.id]: player } }));
         useGame.getState().notify(`${player.name} arrived in Thiru Nagar`);
+      }),
+      socket.on("appearance", ({ id, appearance }) => {
+        useNet.setState((s) => (s.players[id] ? { players: { ...s.players, [id]: { ...s.players[id], appearance } } } : s));
       }),
       socket.on("snapshot", ({ t, rows }) => pushSnapshot(t, rows, useNet.getState().you?.id ?? null)),
       socket.on("left", ({ id }) => {
@@ -97,8 +102,18 @@ export function useNetwork() {
       lastAt = now;
     }, 1000 / SEND_HZ);
 
+    // Share wardrobe changes (debounced, as players click through swatches).
+    let lookTimer: ReturnType<typeof setTimeout> | undefined;
+    const offLook = useProgress.subscribe((s, prev) => {
+      if (s.appearance === prev.appearance) return;
+      clearTimeout(lookTimer);
+      lookTimer = setTimeout(() => socket.send({ event: "appearance", data: useProgress.getState().appearance }), 300);
+    });
+
     socket.connect();
     return () => {
+      offLook();
+      clearTimeout(lookTimer);
       clearInterval(sender);
       offs.forEach((off) => off());
       socket.close();

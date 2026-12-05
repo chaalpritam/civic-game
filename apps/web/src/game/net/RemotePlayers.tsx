@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import type { Group, Sprite } from "three";
 import type { NetPlayer } from "@civic/shared";
 import { CharacterModel, type AnimState, type Outfit } from "../player/CharacterModel";
+import { outfitFor } from "../player/appearance";
 import { mulberry32 } from "../world/layout";
 import { nameTagTexture } from "../world/textures";
 import { useNet } from "./store";
@@ -15,8 +16,8 @@ const BOTTOMS = ["#263238", "#37474f", "#4e342e", "#1a237e", "#efe6d2", "#5d4037
 const SKIN = ["#c68642", "#a8724f", "#8d5a3b", "#6f4430", "#e0ac69"];
 const HAIR = ["#1b1410", "#2b1d14", "#3b2a20", "#141010"];
 
-/** The same look seed gives the same clothes on every screen. */
-function outfitFor(look: number): Outfit {
+/** Until a player shares their appearance, their look seed gives the same default clothes on every screen. */
+function seededOutfit(look: number): Outfit {
   const rand = mulberry32(look);
   const pick = (arr: string[]) => arr[Math.floor(rand() * arr.length)];
   const saree = rand() < 0.4;
@@ -32,7 +33,10 @@ function RemotePlayer({ player }: { player: NetPlayer }) {
   const tag = useRef<Sprite>(null);
   const view = useRef<RemoteView>({ x: 0, y: 0, z: 0, facing: 0, speed: 0, action: "idle" });
   const anim = useRef<AnimState>({ speed: 0, grounded: true, action: "idle" });
-  const outfit = useMemo(() => outfitFor(player.look), [player.look]);
+  const outfit = useMemo(
+    () => (player.appearance ? outfitFor(player.appearance) : seededOutfit(player.look)),
+    [player.appearance, player.look],
+  );
   const texture = useMemo(() => nameTagTexture(player.name), [player.name]);
   useEffect(() => () => texture.dispose(), [texture]);
 
