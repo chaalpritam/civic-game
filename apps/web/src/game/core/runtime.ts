@@ -44,6 +44,11 @@ export const runtime = {
      * plays the interact pose until it ends. Any movement input cancels it.
      */
     channel: null as { x: number; z: number } | null,
+    /** On a bicycle: heading is `facing`, signed forward speed is `rideSpeed`. */
+    riding: false,
+    rideSpeed: 0,
+    /** Metres cycled since the last flush into the stats. */
+    cyclePending: 0,
   },
 };
 

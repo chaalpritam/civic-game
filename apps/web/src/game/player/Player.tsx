@@ -18,6 +18,8 @@ import { labelOf, nearestInteractable } from "../core/interactions";
 import { SPAWN, groundY, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
 import { outfitFor } from "./appearance";
+import { Bicycle } from "./Bicycle";
+import { dismount, useRide } from "../missions/bikes";
 import { neighbourhoodAt } from "@civic/shared";
 
 const STEP = 1 / 60; // matches <Physics timeStep>
@@ -28,6 +30,14 @@ const JUMP_VELOCITY = 8.6;
 const COYOTE_TIME = 0.12;
 const JUMP_BUFFER_MS = 150;
 const INTERACT_MS = 750;
+// Bicycle handling.
+const RIDE_SPEED = 7;
+const RIDE_SPRINT = 9.5;
+const RIDE_REVERSE = 1.2;
+const RIDE_ACCEL = 4;
+const RIDE_BRAKE = 10;
+const RIDE_COAST = 1.2;
+const RIDE_TURN = 1.9; // rad/s at speed
 
 const CAPSULE_HALF = 0.5;
 const CAPSULE_RADIUS = 0.35;
@@ -46,6 +56,7 @@ function lerpAngle(a: number, b: number, t: number) {
 export function Player() {
   const appearance = useProgress((s) => s.appearance);
   const outfit = useMemo(() => outfitFor(appearance), [appearance]);
+  const riding = useRide((s) => s.riding);
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<RapierCollider>(null);
   const visual = useRef<Group>(null);
@@ -116,13 +127,30 @@ export function Player() {
     const targetSpeed = len > 0 ? (sprint ? RUN_SPEED : WALK_SPEED) : 0;
 
     const v = p.velocity;
-    const accel = 1 - Math.exp(-(p.grounded ? 14 : 2.5) * STEP);
-    v.x += (wx * targetSpeed - v.x) * accel;
-    v.z += (wz * targetSpeed - v.z) * accel;
+    if (p.riding) {
+      // W/S pedal and brake (reverse slowly once stopped); A/D steer, more sharply when slow.
+      const throttle = active ? (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) : 0;
+      const steer = active ? (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) : 0;
+      const target = throttle > 0 ? (sprint ? RIDE_SPRINT : RIDE_SPEED) : throttle < 0 ? (p.rideSpeed > 0.3 ? 0 : -RIDE_REVERSE) : 0;
+      const rate = throttle === 0 ? RIDE_COAST : target < p.rideSpeed && p.rideSpeed > 0 ? RIDE_BRAKE : RIDE_ACCEL;
+      const dv = target - p.rideSpeed;
+      p.rideSpeed += Math.sign(dv) * Math.min(Math.abs(dv), rate * STEP);
+      const grip = Math.min(1, Math.abs(p.rideSpeed) / 2.5);
+      p.facing -= steer * RIDE_TURN * (0.35 + 0.65 * grip) * Math.sign(p.rideSpeed || 1) * STEP;
+      s.faceTarget = p.facing;
+      v.x = Math.sin(p.facing) * p.rideSpeed;
+      v.z = Math.cos(p.facing) * p.rideSpeed;
+      // The camera eases round behind the bicycle.
+      if (Math.abs(p.rideSpeed) > 1) runtime.camera.yaw = lerpAngle(runtime.camera.yaw, p.facing + Math.PI, 1 - Math.exp(-1.6 * STEP));
+    } else {
+      const accel = 1 - Math.exp(-(p.grounded ? 14 : 2.5) * STEP);
+      v.x += (wx * targetSpeed - v.x) * accel;
+      v.z += (wz * targetSpeed - v.z) * accel;
+    }
 
     // Vertical: coyote time, jump buffering, gravity.
     s.coyote = p.grounded ? COYOTE_TIME : s.coyote - STEP;
-    const wantsJump = active && !interacting && now - runtime.input.jumpPressedAt < JUMP_BUFFER_MS;
+    const wantsJump = active && !interacting && !p.riding && now - runtime.input.jumpPressedAt < JUMP_BUFFER_MS;
     if (wantsJump && s.coyote > 0) {
       s.vy = JUMP_VELOCITY;
       s.coyote = 0;
@@ -142,6 +170,8 @@ export function Player() {
     // Don't build up speed while pushing into a wall.
     if (Math.abs(m.x) < Math.abs(desired.x)) v.x = m.x / STEP;
     if (Math.abs(m.z) < Math.abs(desired.z)) v.z = m.z / STEP;
+    // Riding into something slows the bicycle to what actually moved.
+    if (p.riding) p.rideSpeed = Math.sign(p.rideSpeed) * Math.min(Math.abs(p.rideSpeed), Math.hypot(v.x, v.z));
 
     const t = b.translation();
     let next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
@@ -160,11 +190,18 @@ export function Player() {
       b.setTranslation(next, true);
     }
     b.setNextKinematicTranslation(next);
-    if (grounded) p.distancePending += Math.hypot(m.x, m.z);
+    if (grounded) {
+      if (p.riding) p.cyclePending += Math.hypot(m.x, m.z);
+      else p.distancePending += Math.hypot(m.x, m.z);
+    }
 
     // Interaction.
     const near = active ? nearestInteractable(next.x, next.z) : null;
-    if (runtime.input.interactQueued) {
+    if (runtime.input.interactQueued && p.riding) {
+      // On a bicycle, E always means get off.
+      runtime.input.interactQueued = false;
+      dismount();
+    } else if (runtime.input.interactQueued) {
       runtime.input.interactQueued = false;
       if (near && !interacting) {
         p.interactUntil = now + INTERACT_MS;
@@ -186,12 +223,14 @@ export function Player() {
 
     // Animation / network-facing state.
     const speed = Math.hypot(v.x, v.z);
-    if (speed > 0.4) s.faceTarget = Math.atan2(v.x, v.z);
+    if (speed > 0.4 && !p.riding) s.faceTarget = Math.atan2(v.x, v.z);
     p.facing = lerpAngle(p.facing, s.faceTarget, 1 - Math.exp(-14 * STEP));
     p.position.set(next.x, next.y - FOOT_OFFSET, next.z);
     p.speed = grounded ? speed : 0;
     p.grounded = grounded;
-    p.action = interacting || p.channel
+    p.action = p.riding
+      ? "ride"
+      : interacting || p.channel
       ? "interact"
       : !grounded
         ? s.vy > 0
@@ -217,6 +256,10 @@ export function Player() {
         // Greet the player when they cross into another neighbourhood (not on spawn).
         if (store.district) store.showBanner({ kicker: "Welcome to", title: district.name, detail: district.tagline });
         store.setDistrict(district.name);
+      }
+      if (p.cyclePending >= 1) {
+        progress.addStat("distanceCycled", Math.floor(p.cyclePending));
+        p.cyclePending -= Math.floor(p.cyclePending);
       }
       if (p.distancePending >= 1) {
         progress.addStat("distanceWalked", Math.floor(p.distancePending));
@@ -280,6 +323,7 @@ export function Player() {
       <group ref={visual}>
         <group ref={model} position={[0, -FOOT_OFFSET, 0]}>
           <CharacterModel outfit={outfit} />
+          {riding && <Bicycle speed={() => runtime.player.rideSpeed} />}
         </group>
       </group>
     </RigidBody>
