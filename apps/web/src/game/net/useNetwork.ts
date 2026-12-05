@@ -6,6 +6,7 @@ import { runtime } from "../core/runtime";
 import { clearRemotes, forgetRemote, pushSnapshot } from "./remotes";
 import { useGame } from "../core/store";
 import { useNet } from "./store";
+import { useSharedWorld } from "./world";
 import { WorldSocket, worldSocketUrl } from "./socket";
 
 /** The live connection, for code outside React (missions, the player). */
@@ -42,9 +43,22 @@ export function useNetwork() {
 
     const offs = [
       socket.on("notice", ({ message }) => useGame.getState().notify(message, "warn")),
-      socket.on("welcome", ({ you, players }) => {
+      socket.on("welcome", ({ you, players, world }) => {
         useNet.setState({ you, players: Object.fromEntries(players.map((p) => [p.id, p])) });
+        useSharedWorld.setState({ known: true, ...world });
       }),
+      socket.on("planting", ({ spot, state }) => {
+        useSharedWorld.setState((s) => {
+          const planting = { ...s.planting };
+          if (state && state.planters.length + state.progress > 0) planting[spot] = state;
+          else delete planting[spot];
+          return { planting };
+        });
+      }),
+      socket.on("planted", ({ spot, at }) => {
+        useSharedWorld.setState((s) => ({ planted: { ...s.planted, [spot]: at } }));
+      }),
+      socket.on("challenge", (challenge) => useSharedWorld.setState({ challenge })),
       socket.on("joined", (player) => {
         useNet.setState((s) => ({ players: { ...s.players, [player.id]: player } }));
         useGame.getState().notify(`${player.name} arrived in Thiru Nagar`);
