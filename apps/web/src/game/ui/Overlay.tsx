@@ -8,11 +8,13 @@ import { TitleScreen } from "./TitleScreen";
 import { useInput } from "./useInput";
 import { usePersistence } from "../core/usePersistence";
 import { useAchievements } from "../core/useAchievements";
+import { useNetwork } from "../net/useNetwork";
 
 export function Overlay() {
   useInput();
   usePersistence();
   useAchievements();
+  useNetwork();
   const mode = useGame((s) => s.mode);
   return (
     <>
