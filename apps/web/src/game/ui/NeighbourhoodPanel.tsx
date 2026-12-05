@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CITY_GOALS, NO_SHARED_PROGRESS, cityProgress, type CommunityStats } from "@civic/shared";
+import { CITY_GOALS, cityProgress, type CommunityStats } from "@civic/shared";
+import { useShallow } from "zustand/react/shallow";
+import { sharedProgress, useSharedWorld } from "../net/world";
+import { useNet } from "../net/store";
 import { api } from "../core/api";
 import { useProgress } from "../core/progress";
 import { NEIGHBOURHOOD } from "../world/layout";
@@ -9,7 +12,9 @@ import { NEIGHBOURHOOD } from "../world/layout";
 /** The player's share of the neighbourhood's improvement, plus totals from every player. */
 export function NeighbourhoodPanel() {
   const world = useProgress((s) => s.world);
-  const { done, total } = cityProgress(world);
+  const shared = useSharedWorld(useShallow(sharedProgress));
+  const online = useNet((s) => s.status === "online");
+  const { done, total } = cityProgress(world, shared);
   const [community, setCommunity] = useState<CommunityStats | null>(null);
 
   useEffect(() => {
@@ -37,16 +42,22 @@ export function NeighbourhoodPanel() {
       </div>
       <ul className="mt-3 space-y-1.5">
         {CITY_GOALS.map((g) => {
-          const complete = g.done(world, NO_SHARED_PROGRESS);
+          const complete = g.done(world, shared);
           return (
             <li key={g.id} className={`flex items-center gap-2 ${g.available ? "" : "opacity-45"}`}>
               <span className={`h-3 w-3 shrink-0 rounded-full ${complete ? "bg-emerald-400" : "border border-white/40"}`} />
               <span className={complete ? "text-white/60 line-through" : ""}>{g.title}</span>
               {!g.available && <span className="ml-auto text-[10px] tracking-wider text-white/50 uppercase">Soon</span>}
+              {g.available && g.shared && !complete && (
+                <span className="ml-auto text-[10px] tracking-wider text-sky-300 uppercase">Together</span>
+              )}
             </li>
           );
         })}
       </ul>
+      {!online && (
+        <p className="mt-3 text-[11px] text-white/50">Offline: shared goals update when you reconnect.</p>
+      )}
       {community && community.players > 0 && (
         <div className="mt-4 border-t border-white/10 pt-3 text-xs text-white/70">
           <p className="mb-1 font-semibold text-white/85">Everyone in {NEIGHBOURHOOD}</p>
