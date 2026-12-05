@@ -117,7 +117,8 @@ const WALL_COLORS = [
 const AWNINGS = ["#2a9d8f", "#e76f51", "#264653", "#e9c46a", "#d62828", "#3a86ff", "#8338ec"];
 const SIGNS = ["#ffd166", "#06d6a0", "#ef476f", "#118ab2", "#ffffff", "#f78c6b"];
 
-function mulberry32(seed: number) {
+/** Small seeded PRNG: the same seed always gives the same sequence. */
+export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
