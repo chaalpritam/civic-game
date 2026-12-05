@@ -90,6 +90,13 @@ export function ProfilePanel() {
         <dd className="text-right font-mono">{stats.litterCollected}</dd>
         <dt className="text-white/60">Waste sorted</dt>
         <dd className="text-right font-mono">{stats.litterSorted}</dd>
+        <dt className="text-white/60">Saplings planted</dt>
+        <dd className="text-right font-mono">
+          {stats.saplingsPlanted}
+          {stats.coopPlantings > 0 && <span className="text-white/50"> ({stats.coopPlantings} together)</span>}
+        </dd>
+        <dt className="text-white/60">Community contributions</dt>
+        <dd className="text-right font-mono">{stats.challengeContributions}</dd>
         <dt className="text-white/60">Missions completed</dt>
         <dd className="text-right font-mono">{stats.missionsCompleted}</dd>
         <dt className="text-white/60">Distance walked</dt>
