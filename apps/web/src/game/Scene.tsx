@@ -23,6 +23,7 @@ import { RemotePlayers } from "./net/RemotePlayers";
 import { ParkBeds } from "./world/ParkBeds";
 import { FestivalLights } from "./world/FestivalLights";
 import { Lake } from "./world/Lake";
+import { Market } from "./world/Market";
 
 function ReadySignal() {
   useEffect(() => {
@@ -43,6 +44,7 @@ export function Scene() {
         <Park />
         <ParkBeds />
         <Lake />
+        <Market />
         <FestivalLights />
         <Temple />
         <NoticeBoard />
