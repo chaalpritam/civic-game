@@ -1,11 +1,15 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import { TREE_SPOTS, treeGrowth, type TreeSpot } from "@civic/shared";
 import { useSharedWorld } from "../net/world";
+import { useInteractable } from "../core/interactions";
+import { useProgress } from "../core/progress";
+import { PLANT_ID, bedPrompt, toggleBed } from "../missions/planting";
+import { Diamond } from "./Markers";
 import { CITY } from "./layout";
 
 const BASE = CITY.curb;
@@ -61,6 +65,20 @@ function Bed({ spot }: { spot: TreeSpot }) {
   const plantedAt = useSharedWorld((s) => s.planted[spot.id]);
   const progress = useSharedWorld((s) => s.planting[spot.id]?.progress ?? 0);
   const planted = plantedAt !== undefined;
+  const active = useProgress((s) => s.missions[PLANT_ID] === "active");
+  const item = useMemo(
+    () => ({
+      id: `bed-${spot.id}`,
+      x: spot.x,
+      y: BASE + 0.4,
+      z: spot.z,
+      radius: 2,
+      label: () => bedPrompt(spot.id),
+      onInteract: () => toggleBed(spot.id),
+    }),
+    [spot],
+  );
+  useInteractable(item, active && !planted);
 
   return (
     <group position={[spot.x, BASE, spot.z]}>
@@ -76,6 +94,7 @@ function Bed({ spot }: { spot: TreeSpot }) {
       <group position={[0, 0.1, 0]}>
         {planted ? <GrowingTree plantedAt={plantedAt} /> : progress > 0 && <Sapling progress={progress} />}
       </group>
+      {active && !planted && progress === 0 && <Diamond x={0} y={1.6} z={0} size={0.14} color="#7cb342" />}
       {planted && (
         <RigidBody type="fixed" colliders={false}>
           <CylinderCollider args={[1.5, 0.28]} position={[0, 1.6, 0]} />

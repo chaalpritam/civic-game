@@ -7,6 +7,7 @@ import { clearRemotes, forgetRemote, pushSnapshot } from "./remotes";
 import { useGame } from "../core/store";
 import { useNet } from "./store";
 import { useSharedWorld } from "./world";
+import { onTreePlanted } from "../missions/planting";
 import { WorldSocket, worldSocketUrl } from "./socket";
 
 /** The live connection, for code outside React (missions, the player). */
@@ -55,8 +56,9 @@ export function useNetwork() {
           return { planting };
         });
       }),
-      socket.on("planted", ({ spot, at }) => {
+      socket.on("planted", ({ spot, at, by }) => {
         useSharedWorld.setState((s) => ({ planted: { ...s.planted, [spot]: at } }));
+        onTreePlanted(spot, by);
       }),
       socket.on("challenge", (challenge) => useSharedWorld.setState({ challenge })),
       socket.on("joined", (player) => {

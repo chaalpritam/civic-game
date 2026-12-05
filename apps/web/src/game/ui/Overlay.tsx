@@ -9,12 +9,14 @@ import { useInput } from "./useInput";
 import { usePersistence } from "../core/usePersistence";
 import { useAchievements } from "../core/useAchievements";
 import { useNetwork } from "../net/useNetwork";
+import { usePlantingMission } from "../missions/usePlantingMission";
 
 export function Overlay() {
   useInput();
   usePersistence();
   useAchievements();
   useNetwork();
+  usePlantingMission();
   const mode = useGame((s) => s.mode);
   return (
     <>
