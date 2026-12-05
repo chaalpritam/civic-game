@@ -6,6 +6,7 @@
  */
 
 import { CURRENT_CITY } from "./neighbourhoods";
+import { parseAppearance, type Appearance } from "./appearance";
 
 export const NET_ACTIONS = ["idle", "walk", "run", "jump", "fall", "interact"] as const;
 export type NetAction = (typeof NET_ACTIONS)[number];
@@ -22,8 +23,10 @@ export const MAX_PLAYERS_PER_WORLD = 50;
 export interface NetPlayer {
   id: string;
   name: string;
-  /** Seed for the character's outfit, so everyone sees the same clothes. */
+  /** Seed for a default outfit, used until the player shares their appearance. */
   look: number;
+  /** The player's chosen look, once they have sent it. */
+  appearance: Appearance | null;
   guest: boolean;
 }
 
@@ -72,7 +75,9 @@ export type ClientMessage =
   /** Start (active) or stop planting at a spot. */
   | { event: "plant"; data: { spot: string; active: boolean } }
   /** Report one correctly sorted item toward the community challenge. */
-  | { event: "contribute"; data: { challenge: string } };
+  | { event: "contribute"; data: { challenge: string } }
+  /** How this player looks (sent on joining and whenever it changes). */
+  | { event: "appearance"; data: Appearance };
 
 export type ServerMessage =
   | { event: "welcome"; data: { you: NetPlayer; players: NetPlayer[]; world: SharedWorld } }
@@ -83,6 +88,7 @@ export type ServerMessage =
   /** A tree was planted; `by` lists everyone who helped. */
   | { event: "planted"; data: { spot: string; at: number; by: string[] } }
   | { event: "challenge"; data: ChallengeState }
+  | { event: "appearance"; data: { id: string; appearance: Appearance } }
   | { event: "notice"; data: { message: string } };
 
 export type ServerEvent = ServerMessage["event"];
@@ -135,6 +141,10 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return typeof d.challenge === "string" && ID.test(d.challenge)
         ? { event: "contribute", data: { challenge: d.challenge } }
         : null;
+    case "appearance": {
+      const appearance = parseAppearance(d);
+      return appearance ? { event: "appearance", data: appearance } : null;
+    }
     default:
       return null;
   }

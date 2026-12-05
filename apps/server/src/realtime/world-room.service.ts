@@ -57,10 +57,10 @@ export class WorldRoom implements Broadcaster, OnModuleInit, OnModuleDestroy {
 
   private makePlayer(user: Profile | null): NetPlayer {
     const id = `p${++this.seq}`;
-    if (!user) return { id, name: `Guest ${1000 + Math.floor(Math.random() * 9000)}`, look: hash(id + Math.random()), guest: true };
+    if (!user) return { id, name: `Guest ${1000 + Math.floor(Math.random() * 9000)}`, look: hash(id + Math.random()), appearance: null, guest: true };
     // Display the account name only; never an email address.
     const name = user.name?.trim().slice(0, 24) || `Citizen ${1000 + (hash(user.id) % 9000)}`;
-    return { id, name, look: hash(`user:${user.id}`), guest: false };
+    return { id, name, look: hash(`user:${user.id}`), appearance: null, guest: false };
   }
 
   async join(socket: WebSocket, user: Profile | null) {
@@ -118,6 +118,10 @@ export class WorldRoom implements Broadcaster, OnModuleInit, OnModuleDestroy {
         break;
       case "contribute":
         void this.world.contribute(client, msg.data.challenge);
+        break;
+      case "appearance":
+        client.player.appearance = msg.data;
+        this.broadcast({ event: "appearance", data: { id: client.player.id, appearance: msg.data } }, client);
         break;
     }
   }

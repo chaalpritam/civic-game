@@ -32,6 +32,12 @@ test("accepts plant and contribute", () => {
   assert.ok(parseClientMessage(JSON.stringify({ event: "contribute", data: { challenge: "swachh-1" } })));
 });
 
+test("validates appearance messages", () => {
+  const ok = { style: "veshti", hairStyle: "short", skin: 1, hair: 2, top: 3, bottom: 0 };
+  assert.deepEqual(parseClientMessage(JSON.stringify({ event: "appearance", data: ok })), { event: "appearance", data: ok });
+  assert.equal(parseClientMessage(JSON.stringify({ event: "appearance", data: { ...ok, top: 99 } })), null);
+});
+
 test("snapshot rows round-trip", () => {
   const { id, state } = fromRow(toRow("7", { p: [1.234, 0.2, -5], f: 3.14159, s: 4.5, a: "walk" }));
   assert.equal(id, "7");
