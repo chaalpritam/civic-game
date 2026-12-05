@@ -277,3 +277,22 @@ export function nameTagTexture(name: string, highlight = false): Texture {
   tex.anisotropy = 4;
   return tex;
 }
+
+/** Name board for a neighbourhood gateway arch: Tamil-temple maroon with a gold border. Cached per text. */
+export function gatewayTexture(title: string, subtitle: string): Texture {
+  return canvasTexture(`gateway:${title}:${subtitle}`, 1024, 256, (ctx) => {
+    ctx.fillStyle = "#7b1f1f";
+    ctx.fillRect(0, 0, 1024, 256);
+    ctx.strokeStyle = "#f2c14e";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(14, 14, 996, 228);
+    ctx.fillStyle = "#fff4d6";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 96px system-ui, sans-serif";
+    ctx.fillText(title, 512, 112, 940);
+    ctx.font = "600 38px system-ui, sans-serif";
+    ctx.fillStyle = "#f2c14e";
+    ctx.fillText(subtitle, 512, 196, 940);
+  });
+}
