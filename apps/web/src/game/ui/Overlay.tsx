@@ -20,7 +20,8 @@ export function Overlay() {
   const mode = useGame((s) => s.mode);
   return (
     <>
-      {mode !== "title" && <HUD />}
+      {/* The pause menu replaces the HUD, so nothing shows through it (the Character tab leaves the world unblurred). */}
+      {mode !== "title" && mode !== "paused" && <HUD />}
       {mode === "title" && <TitleScreen />}
       {mode === "paused" && <PauseMenu />}
       {mode === "map" && <MapOverlay />}
