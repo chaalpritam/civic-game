@@ -14,6 +14,7 @@ export function captureProgress(): ProgressSnapshot {
     world: p.world,
     stats: p.stats,
     achievements: p.achievements,
+    appearance: p.appearance,
     cleanup: { collected: c.collected, carried: c.carried, sorted: c.sorted, mistakes: c.mistakes },
   };
 }
@@ -28,7 +29,14 @@ export function isApplying() {
 export function applyProgress(s: ProgressSnapshot) {
   applying = true;
   try {
-    useProgress.setState({ xp: s.xp, missions: s.missions, world: s.world, stats: s.stats, achievements: s.achievements });
+    useProgress.setState({
+      xp: s.xp,
+      missions: s.missions,
+      world: s.world,
+      stats: s.stats,
+      achievements: s.achievements,
+      appearance: s.appearance,
+    });
     useCleanup.setState({ ...s.cleanup });
   } finally {
     applying = false;

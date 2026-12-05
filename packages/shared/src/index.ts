@@ -8,3 +8,4 @@ export * from "./api";
 export * from "./protocol";
 export * from "./world";
 export * from "./neighbourhoods";
+export * from "./appearance";

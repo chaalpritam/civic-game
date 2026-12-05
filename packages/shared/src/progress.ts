@@ -1,5 +1,6 @@
 import { MISSIONS, type MissionStatus } from "./missions";
 import { ERI_PLACES, PLACES } from "./places";
+import { DEFAULT_APPEARANCE, parseAppearance, type Appearance } from "./appearance";
 
 /** Every named place in the city (Thiru Nagar's and Eri Karai's). */
 export const ALL_PLACES: readonly string[] = [...PLACES, ...ERI_PLACES];
@@ -48,6 +49,7 @@ export interface ProgressSnapshot {
   stats: PlayerStats;
   achievements: string[];
   cleanup: CleanupState;
+  appearance: Appearance;
 }
 
 export function emptyProgress(): ProgressSnapshot {
@@ -70,6 +72,7 @@ export function emptyProgress(): ProgressSnapshot {
     },
     achievements: [],
     cleanup: { collected: [], carried: [], sorted: 0, mistakes: 0 },
+    appearance: { ...DEFAULT_APPEARANCE },
   };
 }
 
@@ -143,5 +146,7 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
       sorted: count(cleanup.sorted, collected.length),
       mistakes: count(cleanup.mistakes),
     },
+    // Saves from before customisation (or with invalid choices) get the default look.
+    appearance: parseAppearance(input.appearance) ?? { ...DEFAULT_APPEARANCE },
   };
 }

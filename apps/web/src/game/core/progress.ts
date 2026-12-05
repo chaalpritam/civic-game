@@ -4,6 +4,7 @@ import {
   emptyProgress,
   levelForXp,
   type MissionStatus,
+  type Appearance,
   type PlayerStats,
   type WorldState,
 } from "@civic/shared";
@@ -25,6 +26,8 @@ interface ProgressStore {
   world: WorldState;
   stats: PlayerStats;
   achievements: string[];
+  appearance: Appearance;
+  setAppearance: (appearance: Appearance) => void;
   addXp: (amount: number, reason: string) => void;
   setMission: (id: string, status: MissionStatus) => void;
   setWorld: (patch: Partial<WorldState>) => void;
@@ -41,6 +44,8 @@ export const useProgress = create<ProgressStore>()((set, get) => ({
   world: initial.world,
   stats: initial.stats,
   achievements: initial.achievements,
+  appearance: initial.appearance,
+  setAppearance: (appearance) => set({ appearance }),
   addXp: (amount, reason) => {
     const before = levelForXp(get().xp);
     const xp = get().xp + amount;
