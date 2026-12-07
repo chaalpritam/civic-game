@@ -296,3 +296,19 @@ export function gatewayTexture(title: string, subtitle: string): Texture {
     ctx.fillText(subtitle, 512, 196, 940);
   });
 }
+
+/** A blue-and-white route sign (bus stops). Cached per text. */
+export function signTexture(text: string): Texture {
+  return canvasTexture(`sign:${text}`, 512, 160, (ctx) => {
+    ctx.fillStyle = "#0d47a1";
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 496, 144);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 54px system-ui, sans-serif";
+    ctx.fillText(text, 256, 82, 470);
+  });
+}
