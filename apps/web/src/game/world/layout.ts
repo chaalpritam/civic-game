@@ -385,8 +385,9 @@ function generate(): CityLayout {
     { kind: "car", x: -28.5, z: 40, rot: Math.PI, color: "#2e86de" },
     { kind: "auto", x: -21.4, z: -44, rot: 0, color: "#f5c518" },
     { kind: "car", x: 55, z: 28.5, rot: Math.PI / 2, color: "#ffffff" },
-    { kind: "auto", x: 96, z: 21.4, rot: Math.PI / 2, color: "#f5c518" },
-    { kind: "auto", x: 104, z: -21.4, rot: -Math.PI / 2, color: "#2e7d32" },
+    // Eri Karai: parked on the far side of the market's roads, clear of the traffic lanes.
+    { kind: "auto", x: 96, z: 28.6, rot: Math.PI / 2, color: "#f5c518" },
+    { kind: "auto", x: 104, z: -28.6, rot: -Math.PI / 2, color: "#2e7d32" },
     { kind: "car", x: 128.5, z: 40, rot: Math.PI, color: "#8e44ad" },
     { kind: "car", x: 190, z: -28.5, rot: Math.PI / 2, color: "#d9d9d9" },
   ];

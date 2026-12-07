@@ -122,7 +122,7 @@ function Wheel({ x, z, r = 0.3 }: { x: number; z: number; r?: number }) {
 }
 
 /** Chennai auto-rickshaw: yellow body, black canopy, three wheels. */
-function AutoRickshaw({ color }: { color: string }) {
+export function AutoRickshaw({ color }: { color: string }) {
   return (
     <group>
       <mesh position={[0, 0.62, -0.2]} castShadow receiveShadow>
@@ -162,7 +162,7 @@ function AutoRickshaw({ color }: { color: string }) {
   );
 }
 
-function Car({ color }: { color: string }) {
+export function Car({ color }: { color: string }) {
   return (
     <group>
       <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
