@@ -39,8 +39,9 @@ export function mount(facing: number) {
   useRide.setState({ riding: true, parked: null });
 }
 
+/** Stand bicycles point at the road (+z), so you ride straight off the footpath. */
 export function takeFromStand() {
-  mount(runtime.player.facing);
+  mount(0);
   useGame.getState().notify("You took a bicycle. W/S pedal and brake, A/D steer, E to get off.");
 }
 

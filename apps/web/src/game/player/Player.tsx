@@ -196,7 +196,8 @@ export function Player() {
     }
 
     // Interaction.
-    const near = active ? nearestInteractable(next.x, next.z) : null;
+    // Nothing to interact with from the saddle: E means get off.
+    const near = active && !p.riding ? nearestInteractable(next.x, next.z) : null;
     if (runtime.input.interactQueued && p.riding) {
       // On a bicycle, E always means get off.
       runtime.input.interactQueued = false;
