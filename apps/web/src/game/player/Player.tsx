@@ -39,6 +39,8 @@ const RIDE_BRAKE = 10;
 const RIDE_COAST = 1.2;
 const RIDE_TURN = 1.9; // rad/s at speed
 
+/** Lift used to climb kerbs (0.2 m) that autostep misses. */
+const STEP_UP = 0.26;
 const CAPSULE_HALF = 0.5;
 const CAPSULE_RADIUS = 0.35;
 const FOOT_OFFSET = CAPSULE_HALF + CAPSULE_RADIUS;
@@ -163,8 +165,21 @@ export function Player() {
 
     const desired = { x: v.x * STEP, y: s.vy * STEP, z: v.z * STEP };
     c.computeColliderMovement(col, desired);
-    const m = c.computedMovement();
-    const grounded = c.computedGrounded() && s.vy <= 0;
+    let m = c.computedMovement();
+    let stepped = false;
+    // Rapier's autostep misses kerb edges against the capsule's round bottom, so if
+    // something stops us on the ground, try the move lifted by a kerb's height. A
+    // kerb clears and snap-to-ground settles us onto it; a wall still blocks.
+    const want = Math.hypot(desired.x, desired.z);
+    if (p.grounded && want > 1e-4 && Math.hypot(m.x, m.z) < want * 0.5) {
+      c.computeColliderMovement(col, { x: desired.x, y: STEP_UP, z: desired.z });
+      const lifted = c.computedMovement();
+      if (Math.hypot(lifted.x, lifted.z) > want * 0.9 && lifted.y > STEP_UP * 0.9) {
+        m = lifted;
+        stepped = true;
+      }
+    }
+    const grounded = (stepped || c.computedGrounded()) && s.vy <= 0;
 
     if (s.vy > 0 && m.y < desired.y * 0.5) s.vy = 0; // bumped head
     // Don't build up speed while pushing into a wall.
