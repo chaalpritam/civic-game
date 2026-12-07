@@ -15,7 +15,7 @@ import { useProgress } from "../core/progress";
 import { runtime } from "../core/runtime";
 
 const STYLE_LABEL = { shirt: "Shirt & trousers", veshti: "Veshti", saree: "Saree" } as const;
-const HAIR_LABEL = { short: "Short", bun: "Bun" } as const;
+const HAIR_LABEL = { short: "Short", bun: "Bun", braid: "Braid", wavy: "Wavy", bald: "Bald" } as const;
 
 function Swatches({
   label,

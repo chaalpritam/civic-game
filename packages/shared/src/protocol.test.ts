@@ -33,7 +33,7 @@ test("accepts plant and contribute", () => {
 });
 
 test("validates appearance messages", () => {
-  const ok = { style: "veshti", hairStyle: "short", skin: 1, hair: 2, top: 3, bottom: 0 };
+  const ok = { style: "veshti", hairStyle: "short", skin: 1, hair: 2, top: 3, bottom: 0, build: "broad", height: 2, facialHair: "moustache" };
   assert.deepEqual(parseClientMessage(JSON.stringify({ event: "appearance", data: ok })), { event: "appearance", data: ok });
   assert.equal(parseClientMessage(JSON.stringify({ event: "appearance", data: { ...ok, top: 99 } })), null);
 });
