@@ -261,7 +261,7 @@ pnpm db:migrate        # apply apps/server/migrations/*.sql
 
 pnpm dev          # web on http://localhost:3000, API on http://localhost:4000
 pnpm typecheck
-pnpm test         # shared rules (progress parsing, achievements)
+pnpm test         # shared rules (progress parsing, achievements, appearance, protocol)
 pnpm build
 ```
 
@@ -273,7 +273,7 @@ Open the URL in a desktop browser and click **Play**. The game captures the mous
 
 **Accounts:** sign in from the title screen or the pause menu's Profile tab, with an email magic link or (if `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set) Google. Email is stubbed locally: links are written to `apps/web/.local/outbox.jsonl`, printed in the web server log and listed at **http://localhost:3000/dev/outbox**. Set `EMAIL_TRANSPORT=ses`, `EMAIL_FROM` and `AWS_REGION` to send through AWS SES (the production default). Guest progress moves to your account when you first sign in.
 
-**Multiplayer:** everyone who opens the game joins the same Thiru Nagar over a native WebSocket (`/api/v1/ws`, proxied to the API like REST). Open a second browser window, or run bots, to see other players:
+**Multiplayer:** everyone who opens the game joins the same city over a native WebSocket (`/api/v1/ws`, proxied to the API like REST). Open a second browser window, or run bots, to see other players:
 
 ```bash
 pnpm --filter @civic/server bots              # 3 simulated guests strolling round the park
@@ -284,10 +284,14 @@ pnpm --filter @civic/server world:reset       # undo the shared world (dev only)
 
 Talk to Kavya in the park to join the planting drive: press E at a bed to plant (E again or walk away to stop); it goes faster with up to three people at one bed. Sorting waste on Bharathi Street counts toward the community challenge, capped per player so it takes several people; when it is reached, festival lights go up for everyone.
 
+**Eri Karai:** walk east past the gateway arches on Nehru Street, or take the 21G from the shelter on Gandhi Road by the park (E at a bus stop rides to the other neighbourhood). At the market, Selvi asks you to clear the footpaths: E at each crate, rubble pile, scooter or handcart. By the lake, residents wait at the zebra crossings: E to offer help, then walk slowly over the crossing and they follow. Autos and cars stop for you both.
+
+**Your character and bicycle:** pause (Esc) and open **Character** to choose clothes, colours, skin tone and hair; other players see the change. Take a bicycle from a cycle stand (by the park, the market and the lake) with E. W/S pedal and brake, A/D steer, Shift pedals harder, and E gets off and parks it where you are.
+
 **Development aids** (dev server only), from the browser console:
 
 ```js
-__civic.debug.teleport = { x: 10, z: 19 } // move the player
+__civic.debug.teleport = { x: 10, z: 19 } // move the player (Eri Karai Lake: { x: 150, z: 18.5 })
 __civic.camera.yaw = 0                    // aim the camera
 __civic.player.position                   // read state
 ```
@@ -311,13 +315,20 @@ apps/web/                  Next.js app (the game client)
                            renderer, colliders, map and, later, the server
     world/*.tsx            Streets, buildings, props, park, temple, notice board,
                            litter, sorting stations, street grime and clean-up rewards
-    missions/              Mission data, state and rules (cleanup.ts)
+    missions/              Mission data, state and rules: cleanup, planting,
+                           community challenge, footpaths, crossings, bicycles
+                           and bus travel
     net/                   WebSocket client, presence and shared-world stores,
                            snapshot interpolation, remote players
-    npc/                   Pedestrian navigation graph and crowd, mission givers
-    player/                Kinematic character controller, camera, character model
-    ui/                    Title screen, HUD, mini-map, pause menu and profile,
-                           map and neighbourhood progress, input handling
+    npc/                   Pedestrian navigation graph and crowd, mission givers,
+                           elderly residents who follow you across the road
+    player/                Kinematic character controller, camera, character
+                           model, appearance, bicycle
+    traffic/               Lane loops round city blocks and the autos and cars
+                           that drive them
+    ui/                    Title screen, HUD, mini-map, pause menu (profile,
+                           wardrobe, settings), map and neighbourhood progress,
+                           input handling
 apps/server/               NestJS API (REST under /v1; WebSockets come in Phase 4)
   migrations/              Raw SQL migrations, applied in order by scripts/migrate.mjs
   src/db/                  node-postgres pool (Db: query, one, transaction)
@@ -329,8 +340,9 @@ apps/server/               NestJS API (REST under /v1; WebSockets come in Phase 
                            10 Hz snapshots) and the shared world (planting,
                            community challenge)
   scripts/                 migrate, bots, world:reset
-packages/shared/           Rules and types used by both apps: places, missions,
-                           levels, progress snapshots and validation,
+packages/shared/           Rules and types used by both apps: cities and
+                           neighbourhoods, places, missions, levels, progress
+                           snapshots and validation, character appearance,
                            achievements, neighbourhood goals, API shapes, the
                            multiplayer protocol and shared-world definitions
 ```
@@ -344,6 +356,10 @@ packages/shared/           Rules and types used by both apps: places, missions,
 
 One API process hosts the neighbourhood's room in memory, up to 50 players. To scale out, run one room per neighbourhood with sticky routing; nothing in the protocol assumes a single server.
 
+**How the city grows.** A city (`packages/shared/src/neighbourhoods.ts`) is one continuous map that everyone in it shares; neighbourhoods are districts of it, each with its own places, goals and missions. Chennai has two: Thiru Nagar (the original 3×3 blocks) and Eri Karai to the east (a lake, a morning market and a bus stand), joined by gateway arches and route 21G. The layout is seeded per neighbourhood, so adding Eri Karai left every Thiru Nagar building, tree and lamp exactly where it was. To add a neighbourhood: register it with its x range and places, give `layout.ts` its blocks and streets, and add a bus stop. Another city is another entry in `CITIES` with its own world room.
+
+**Characters and vehicles.** An appearance is a clothing style (shirt and trousers, veshti or saree), a hair style and indexes into fixed palettes, so a client can't send arbitrary colours. It is saved with progress and validated again by the server, which shares it with the room. Bicycles come from cycle stands and stay where you leave them. Riding is a separate mode of the same kinematic controller, and other players see you riding. Ambient traffic is kinematic and local to each client. It brakes for anyone in the lane ahead: you, pedestrians, and residents you are helping across.
+
 Known limit: challenge contributions are reported by the client. The per-player cap, the rate limit and the Origin check keep it fair among ordinary players, but not against someone scripting many accounts.
 
 ### Status
@@ -352,4 +368,4 @@ Known limit: challenge contributions are reported by the client. The per-player 
 - [x] **Phase 2: Game interactions.** 18 pedestrians walking the footpaths and zebra crossings (keeping left, yielding to the player); litter, wet/dry sorting stations and a garbage heap; the first mission, *Clean up Bharathi Street*, given by Meena, with pickup, sorting and wrong-bin feedback; XP, levels, toasts and banners; a mission tracker and map markers; a ground ring under the targeted object. The street visibly changes: stains fade as you sort, then the heap goes and bunting, marigold planters and a kolam appear. Progress is in memory until Phase 3 adds accounts and saving.
 - [x] **Phase 3: Game systems.** PostgreSQL schema with raw SQL migrations; NestJS API; Auth.js accounts (email magic links through SES, stubbed to a local outbox in development, and optional Google); guest play with saves in the browser that move to the account on sign-in; account saves with optimistic concurrency; stats and seven achievements, checked again by the server; a profile tab; a mini-map; neighbourhood goals and totals from every player on the map.
 - [x] **Phase 4: Multiplayer.** Live presence over native WebSockets: other players with name tags, interpolated movement, an online count, arrival toasts, and dots on the map and mini-map. A shared, server-authoritative neighbourhood. A multiplayer mission, *Green Thiru Nagar Park*, given by Kavya: plant saplings together (faster with friends), and they grow into trees everyone sees. A community challenge, *Swachh Thiru Nagar*, where everyone's sorting counts toward one goal and festival lights go up when it is reached. Three new achievements, and dev scripts for bots and resetting the world.
-- [ ] Phase 5: Expansion
+- [x] **Phase 5: Expansion.** A larger city: Chennai grows east into a second neighbourhood, Eri Karai, with Eri Karai Lake, a 12-stall morning market, gateway arches and a "Welcome to" banner as you cross. Character customisation in a wardrobe tab, seen by other players. Bicycles from cycle stands, ridden with their own handling, plus autos and cars that circle the market and lake and stop for people. Two new civic activities: *Clear the footpaths*, given by Selvi the flower seller, and *Help people cross safely*, walking elderly residents over the zebra crossings. Bus travel between neighbourhoods, per-neighbourhood goals on the map, and four new achievements (Pedal Power, Clear Path, Crossing Guardian, Two Neighbourhoods).
