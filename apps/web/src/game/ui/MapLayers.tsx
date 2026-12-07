@@ -8,6 +8,10 @@ import { useProgress } from "../core/progress";
 import { CLEANUP_ID, LITTER, MEENA, STATIONS, useCleanup } from "../missions/cleanup";
 import { TREE_SPOTS } from "@civic/shared";
 import { KAVYA, PLANT_ID } from "../missions/planting";
+import { FOOTPATH_ID, OBSTRUCTIONS, SELVI, useFootpaths } from "../missions/footpaths";
+import { ELDERS, useCrossings } from "../missions/crossings";
+import { BUS_STOPS } from "../missions/travel";
+import { BIKE_STANDS } from "../missions/bikes";
 import { useSharedWorld } from "../net/world";
 
 /** SVG layers shared by the full map and the mini-map. World x/z map to SVG x/y; north is up (−z). */
@@ -199,12 +203,74 @@ function PlantMarkers() {
   );
 }
 
+function GiverMarker({ x, z, color }: { x: number; z: number; color: string }) {
+  return (
+    <g transform={`translate(${x} ${z})`}>
+      <circle r={3} fill={color} stroke="#000" strokeWidth={0.5} />
+      <text y={1.2} fontSize={3.6} fontWeight={900} textAnchor="middle" fill="#000">
+        !
+      </text>
+    </g>
+  );
+}
+
+/** Footpaths: Selvi while on offer, then whatever still blocks the paths. */
+function FootpathMarkers() {
+  const status = useProgress((s) => s.missions[FOOTPATH_ID] ?? "available");
+  const cleared = useFootpaths((s) => s.cleared);
+  if (status === "complete") return null;
+  if (status === "available") return <GiverMarker x={SELVI.x} z={SELVI.z} color="#f472b6" />;
+  return (
+    <g>
+      {OBSTRUCTIONS.filter((o) => !cleared.includes(o.id)).map((o) => (
+        <rect key={o.id} x={o.x - 1.2} y={o.z - 1.2} width={2.4} height={2.4} fill="#f472b6" stroke="#000" strokeWidth={0.4} />
+      ))}
+    </g>
+  );
+}
+
+/** Crossings: residents still waiting by the lake. */
+function CrossingMarkers() {
+  const done = useProgress((s) => s.world.crossingsDone);
+  const helped = useCrossings((s) => s.helped);
+  if (done) return null;
+  return (
+    <g>
+      {ELDERS.filter((e) => !helped.includes(e.id)).map((e) => (
+        <GiverMarker key={e.id} x={e.start.x} z={e.start.z} color="#7dd3fc" />
+      ))}
+    </g>
+  );
+}
+
+/** Bus stops and cycle stands, always shown. */
+export function TransportMarkers() {
+  return (
+    <g>
+      {BUS_STOPS.map((s) => (
+        <g key={s.id} transform={`translate(${s.x} ${s.z})`}>
+          <rect x={-2.6} y={-2.6} width={5.2} height={5.2} rx={1} fill="#1565c0" stroke="#fff" strokeWidth={0.5} />
+          <text y={1.3} fontSize={3.6} fontWeight={900} textAnchor="middle" fill="#fff">
+            B
+          </text>
+        </g>
+      ))}
+      {BIKE_STANDS.map((s) => (
+        <circle key={s.id} cx={s.x} cy={s.z} r={1.8} fill="#2e7d32" stroke="#fff" strokeWidth={0.5} />
+      ))}
+    </g>
+  );
+}
+
 /** Every mission's objectives. */
 export function MissionMarkers() {
   return (
     <g>
+      <TransportMarkers />
       <CleanupMarkers />
       <PlantMarkers />
+      <FootpathMarkers />
+      <CrossingMarkers />
     </g>
   );
 }
