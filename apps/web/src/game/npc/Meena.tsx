@@ -19,7 +19,8 @@ const OUTFIT: Outfit = {
   skin: "#8d5a3b",
   hair: "#141010",
   shoes: "#4e342e",
-  bun: true,
+  hairStyle: "braid",
+  build: "slim",
 };
 const IDLE: AnimState = { speed: 0, grounded: true, action: "idle" };
 const TITLE = "Meena · Residents' welfare volunteer";

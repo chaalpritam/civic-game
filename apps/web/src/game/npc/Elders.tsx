@@ -11,8 +11,8 @@ import { Beacon, Diamond } from "../world/Markers";
 import { CITY, groundY } from "../world/layout";
 
 const OUTFITS: Record<Elder["style"], Outfit> = {
-  saree: { top: "#6a1b9a", bottom: "#000", skirt: "#6a1b9a", drape: "#f9a825", skin: "#8d5a3b", hair: "#cfcfcf", shoes: "#4e342e", bun: true },
-  veshti: { top: "#f5f5f5", bottom: "#f4f1e8", skirt: "#f4f1e8", skin: "#a8724f", hair: "#d6d6d6", shoes: "#3e2723" },
+  saree: { top: "#6a1b9a", bottom: "#000", skirt: "#6a1b9a", drape: "#f9a825", skin: "#8d5a3b", hair: "#cfcfcf", shoes: "#4e342e", hairStyle: "bun", height: 0.93 },
+  veshti: { top: "#f5f5f5", bottom: "#f4f1e8", skirt: "#f4f1e8", skin: "#a8724f", hair: "#d6d6d6", shoes: "#3e2723", hairStyle: "bald", facialHair: "moustache", build: "slim", height: 0.96 },
 };
 
 function ElderNpc({ elder }: { elder: Elder }) {

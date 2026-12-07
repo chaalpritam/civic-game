@@ -55,9 +55,18 @@ function makeWalkers(): Walker[] {
     const z = a.z + (b.z - a.z) * t;
     const woman = rand() < 0.5;
     const veshti = !woman && rand() < 0.35;
-    const outfit: Outfit = woman
-      ? { top: pick(SAREE), bottom: "#000", skirt: pick(SAREE), drape: pick(SAREE), skin: pick(SKIN), hair: pick(HAIR.slice(0, 3)), shoes: "#4e342e", bun: true }
+    const base: Outfit = woman
+      ? { top: pick(SAREE), bottom: "#000", skirt: pick(SAREE), drape: pick(SAREE), skin: pick(SKIN), hair: pick(HAIR.slice(0, 3)), shoes: "#4e342e" }
       : { top: pick(SHIRT), bottom: pick(PANTS), skirt: veshti ? "#f4f1e8" : undefined, skin: pick(SKIN), hair: pick(HAIR), shoes: "#3e2723" };
+    // Body variety from its own stream, so the crowd's routes stay as they were.
+    const body = mulberry32(4242 + i * 7919);
+    const outfit: Outfit = {
+      ...base,
+      build: (["slim", "average", "broad"] as const)[Math.floor(body() * 3)],
+      height: 0.94 + body() * 0.12,
+      hairStyle: woman ? (body() < 0.55 ? "bun" : "braid") : body() < 0.12 ? "bald" : body() < 0.3 ? "wavy" : "short",
+      facialHair: woman ? "none" : (["none", "moustache", "moustache", "beard"] as const)[Math.floor(body() * 4)],
+    };
     walkers.push({
       pos: new Vector3(x, groundY(x, z), z),
       from,

@@ -20,6 +20,7 @@ const OUTFIT: Outfit = {
   skin: "#a8724f",
   hair: "#1b1410",
   shoes: "#3e2723",
+  hairStyle: "wavy",
 };
 const IDLE: AnimState = { speed: 0, grounded: true, action: "idle" };
 const TITLE = "Kavya · Park committee";

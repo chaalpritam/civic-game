@@ -6,7 +6,7 @@ import type { Group, Sprite } from "three";
 import type { NetPlayer } from "@civic/shared";
 import { CharacterModel, type AnimState, type Outfit } from "../player/CharacterModel";
 import { outfitFor } from "../player/appearance";
-import { Bicycle } from "../player/Bicycle";
+import { BIKE_OFFSET, Bicycle } from "../player/Bicycle";
 import { mulberry32 } from "../world/layout";
 import { nameTagTexture } from "../world/textures";
 import { useNet } from "./store";
@@ -23,9 +23,11 @@ function seededOutfit(look: number): Outfit {
   const pick = (arr: string[]) => arr[Math.floor(rand() * arr.length)];
   const saree = rand() < 0.4;
   const top = pick(TOPS);
+  const build = (["slim", "average", "broad"] as const)[Math.floor(rand() * 3)];
+  const height = 0.95 + rand() * 0.1;
   return saree
-    ? { top, bottom: "#000", skirt: pick(TOPS), drape: top, skin: pick(SKIN), hair: pick(HAIR), shoes: "#4e342e", bun: true }
-    : { top, bottom: pick(BOTTOMS), skin: pick(SKIN), hair: pick(HAIR), shoes: "#2b2b2b" };
+    ? { top, bottom: "#000", skirt: pick(TOPS), drape: top, skin: pick(SKIN), hair: pick(HAIR), shoes: "#4e342e", hairStyle: rand() < 0.5 ? "bun" : "braid", build, height }
+    : { top, bottom: pick(BOTTOMS), skin: pick(SKIN), hair: pick(HAIR), shoes: "#2b2b2b", build, height, facialHair: rand() < 0.5 ? "moustache" : "none" };
 }
 
 function RemotePlayer({ player }: { player: NetPlayer }) {
@@ -61,7 +63,7 @@ function RemotePlayer({ player }: { player: NetPlayer }) {
     <group ref={root} visible={false}>
       <group ref={body}>
         <CharacterModel anim={() => anim.current} outfit={outfit} />
-        <group ref={bike} visible={false}>
+        <group ref={bike} visible={false} position-z={BIKE_OFFSET}>
           <Bicycle color="#1565c0" speed={() => anim.current.speed} />
         </group>
       </group>

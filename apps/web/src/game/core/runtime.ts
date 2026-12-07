@@ -29,6 +29,8 @@ export const runtime = {
   camera: {
     yaw: 0,
     pitch: 0.28,
+    /** Frame the player up close, beside the menu (the wardrobe). */
+    closeUp: false,
   },
   player: {
     position: new Vector3(),

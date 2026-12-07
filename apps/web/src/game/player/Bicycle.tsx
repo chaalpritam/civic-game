@@ -5,6 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 
 const WHEEL_R = 0.34;
+/** Shift a ridden bicycle forward by this much so its saddle is under the rider's hips. */
+export const BIKE_OFFSET = 0.2;
 const WHEELBASE = 0.52;
 
 /**

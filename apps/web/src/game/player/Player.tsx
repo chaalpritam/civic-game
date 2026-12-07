@@ -18,7 +18,7 @@ import { labelOf, nearestInteractable } from "../core/interactions";
 import { SPAWN, groundY, locate } from "../world/layout";
 import { CharacterModel } from "./CharacterModel";
 import { outfitFor } from "./appearance";
-import { Bicycle } from "./Bicycle";
+import { BIKE_OFFSET, Bicycle } from "./Bicycle";
 import { dismount, useRide } from "../missions/bikes";
 import { neighbourhoodAt } from "@civic/shared";
 
@@ -47,6 +47,9 @@ const FOOT_OFFSET = CAPSULE_HALF + CAPSULE_RADIUS;
 
 const CAMERA_DISTANCE = 5.2;
 const CAMERA_HEIGHT = 0.7; // look-at point above the capsule centre
+const CLOSE_UP_DISTANCE = 1.9;
+/** In a close-up the camera aims this far to the player's side, putting them right of the menu. */
+const CLOSE_UP_SHIFT = 0.55;
 
 const follow = new Vector3();
 
@@ -71,6 +74,7 @@ export function Player() {
   const cam = useRef({
     follow: new Vector3(),
     distance: CAMERA_DISTANCE,
+    shift: 0,
     initialised: false,
     ray: new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }),
   });
@@ -313,18 +317,23 @@ export function Player() {
       k.follow.lerp(follow, 1 - Math.exp(-22 * dt));
     }
 
-    const { yaw, pitch } = runtime.camera;
+    const { yaw, pitch, closeUp } = runtime.camera;
     const dir = { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) };
+    const maxDistance = closeUp ? CLOSE_UP_DISTANCE : CAMERA_DISTANCE;
 
     // Keep the camera out of walls: pull it in to the first hit behind the player.
     k.ray.origin = { x: k.follow.x, y: k.follow.y, z: k.follow.z };
     k.ray.dir = dir;
-    const hit = world.castRay(k.ray, CAMERA_DISTANCE + 0.3, true, undefined, undefined, undefined, b);
-    const allowed = hit ? Math.max(0.6, hit.timeOfImpact - 0.3) : CAMERA_DISTANCE;
+    const hit = world.castRay(k.ray, maxDistance + 0.3, true, undefined, undefined, undefined, b);
+    const allowed = hit ? Math.max(0.6, hit.timeOfImpact - 0.3) : maxDistance;
     k.distance = allowed < k.distance ? allowed : k.distance + (allowed - k.distance) * (1 - Math.exp(-4 * dt));
 
-    camera.position.set(k.follow.x + dir.x * k.distance, k.follow.y + dir.y * k.distance, k.follow.z + dir.z * k.distance);
-    camera.lookAt(k.follow);
+    // Ease the aim sideways for a close-up (camera-right is (cos yaw, 0, -sin yaw)).
+    k.shift += ((closeUp ? CLOSE_UP_SHIFT : 0) - k.shift) * (1 - Math.exp(-6 * dt));
+    const sx = -Math.cos(yaw) * k.shift;
+    const sz = Math.sin(yaw) * k.shift;
+    camera.position.set(k.follow.x + dir.x * k.distance + sx, k.follow.y + dir.y * k.distance, k.follow.z + dir.z * k.distance + sz);
+    camera.lookAt(k.follow.x + sx, k.follow.y, k.follow.z + sz);
 
     // A touch of FOV kick when sprinting.
     const targetFov = runtime.player.action === "run" ? 72 : 65;
@@ -346,7 +355,12 @@ export function Player() {
       <group ref={visual}>
         <group ref={model} position={[0, -FOOT_OFFSET, 0]}>
           <CharacterModel outfit={outfit} />
-          {riding && <Bicycle speed={() => runtime.player.rideSpeed} />}
+          {/* The saddle sits under the rider's hips, so the bicycle sits a little forward. */}
+          {riding && (
+            <group position-z={BIKE_OFFSET}>
+              <Bicycle speed={() => runtime.player.rideSpeed} />
+            </group>
+          )}
         </group>
       </group>
     </RigidBody>
