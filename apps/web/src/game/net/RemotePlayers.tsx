@@ -6,6 +6,7 @@ import type { Group, Sprite } from "three";
 import type { NetPlayer } from "@civic/shared";
 import { CharacterModel, type AnimState, type Outfit } from "../player/CharacterModel";
 import { outfitFor } from "../player/appearance";
+import { Bicycle } from "../player/Bicycle";
 import { mulberry32 } from "../world/layout";
 import { nameTagTexture } from "../world/textures";
 import { useNet } from "./store";
@@ -33,6 +34,7 @@ function RemotePlayer({ player }: { player: NetPlayer }) {
   const tag = useRef<Sprite>(null);
   const view = useRef<RemoteView>({ x: 0, y: 0, z: 0, facing: 0, speed: 0, action: "idle" });
   const anim = useRef<AnimState>({ speed: 0, grounded: true, action: "idle" });
+  const bike = useRef<Group>(null);
   const outfit = useMemo(
     () => (player.appearance ? outfitFor(player.appearance) : seededOutfit(player.look)),
     [player.appearance, player.look],
@@ -52,12 +54,16 @@ function RemotePlayer({ player }: { player: NetPlayer }) {
     a.speed = v.speed;
     a.action = v.action;
     a.grounded = v.action !== "jump" && v.action !== "fall";
+    if (bike.current) bike.current.visible = v.action === "ride";
   });
 
   return (
     <group ref={root} visible={false}>
       <group ref={body}>
         <CharacterModel anim={() => anim.current} outfit={outfit} />
+        <group ref={bike} visible={false}>
+          <Bicycle color="#1565c0" speed={() => anim.current.speed} />
+        </group>
       </group>
       <sprite ref={tag} position={[0, 2.35, 0]} scale={[1.6, 0.4, 1]} renderOrder={10}>
         <spriteMaterial map={texture} transparent depthWrite={false} />

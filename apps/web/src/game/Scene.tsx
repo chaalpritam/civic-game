@@ -25,6 +25,7 @@ import { FestivalLights } from "./world/FestivalLights";
 import { Lake } from "./world/Lake";
 import { Market } from "./world/Market";
 import { Gateways } from "./world/Gateways";
+import { BikeStands } from "./world/BikeStands";
 
 function ReadySignal() {
   useEffect(() => {
@@ -47,6 +48,7 @@ export function Scene() {
         <Lake />
         <Market />
         <Gateways />
+        <BikeStands />
         <FestivalLights />
         <Temple />
         <NoticeBoard />
