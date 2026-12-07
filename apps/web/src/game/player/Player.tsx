@@ -190,6 +190,13 @@ export function Player() {
 
     const t = b.translation();
     let next = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z };
+    if (runtime.travel) {
+      const { x, z, facing } = runtime.travel;
+      runtime.travel = null;
+      runtime.debug.teleport = { x, z };
+      p.facing = s.faceTarget = facing;
+      runtime.camera.yaw = facing + Math.PI;
+    }
     const tp = runtime.debug.teleport;
     if (tp) {
       runtime.debug.teleport = null;

@@ -20,6 +20,8 @@ export const runtime = {
   /** Ground position of the interactable the player would use with E, if any. */
   focus: { active: false, x: 0, y: 0, z: 0 },
   /** Development aids, driven from the console via window.__civic. */
+  /** A journey to make on the next physics step (bus travel), facing the given way. */
+  travel: null as { x: number; z: number; facing: number } | null,
   debug: {
     /** Set to move the player there on the next physics step. */
     teleport: null as { x: number; z: number } | null,
