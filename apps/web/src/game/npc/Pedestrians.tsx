@@ -1,7 +1,8 @@
 "use client";
 
-import { createRef, useMemo, type RefObject } from "react";
+import { useEffect, createRef, useMemo, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
+import { roadUsers } from "../traffic/Traffic";
 import { CapsuleCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from "@react-three/rapier";
 import { Vector3, type Group } from "three";
 import { runtime } from "../core/runtime";
@@ -164,6 +165,12 @@ function stepWalker(w: Walker, all: Walker[], rand: () => number) {
 export function Pedestrians() {
   const walkers = useMemo(makeWalkers, []);
   const rand = useMemo(() => mulberry32(99), []);
+
+  // Traffic brakes for pedestrians crossing (their positions update in place).
+  useEffect(() => {
+    walkers.forEach((w, i) => roadUsers.set(`pedestrian-${i}`, w.pos));
+    return () => walkers.forEach((_, i) => roadUsers.delete(`pedestrian-${i}`));
+  }, [walkers]);
 
   useBeforePhysicsStep(() => {
     for (const w of walkers) {

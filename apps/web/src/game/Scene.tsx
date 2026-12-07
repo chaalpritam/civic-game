@@ -20,6 +20,7 @@ import { Pedestrians } from "./npc/Pedestrians";
 import { Meena } from "./npc/Meena";
 import { Kavya } from "./npc/Kavya";
 import { Selvi } from "./npc/Selvi";
+import { Traffic } from "./traffic/Traffic";
 import { Obstructions } from "./world/Obstructions";
 import { RemotePlayers } from "./net/RemotePlayers";
 import { ParkBeds } from "./world/ParkBeds";
@@ -64,6 +65,7 @@ export function Scene() {
         <Kavya />
         <Selvi />
         <Obstructions />
+        <Traffic />
         <RemotePlayers />
         <Player />
         <ReadySignal />
