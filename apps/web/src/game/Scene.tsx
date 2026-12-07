@@ -21,6 +21,7 @@ import { Meena } from "./npc/Meena";
 import { Kavya } from "./npc/Kavya";
 import { Selvi } from "./npc/Selvi";
 import { Traffic } from "./traffic/Traffic";
+import { Elders } from "./npc/Elders";
 import { Obstructions } from "./world/Obstructions";
 import { RemotePlayers } from "./net/RemotePlayers";
 import { ParkBeds } from "./world/ParkBeds";
@@ -66,6 +67,7 @@ export function Scene() {
         <Selvi />
         <Obstructions />
         <Traffic />
+        <Elders />
         <RemotePlayers />
         <Player />
         <ReadySignal />
