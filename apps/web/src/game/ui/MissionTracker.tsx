@@ -1,5 +1,6 @@
 "use client";
 
+import { FOOTPATH_ID, FOOTPATH_TITLE, OBSTRUCTIONS, useFootpaths } from "../missions/footpaths";
 import { TREE_SPOTS } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { PLANT_ID, PLANT_TITLE, usePlanting } from "../missions/planting";
@@ -104,12 +105,28 @@ function PlantTracker() {
   );
 }
 
+function FootpathTracker() {
+  const status = useProgress((s) => s.missions[FOOTPATH_ID] ?? "available");
+  const cleared = useFootpaths((s) => s.cleared.length);
+  if (status !== "active") return null;
+  return (
+    <div className={PANEL}>
+      <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">Mission · Eri Karai</p>
+      <p className="mt-0.5 font-bold">{FOOTPATH_TITLE}</p>
+      <ul className="mt-2.5 space-y-1.5">
+        <Objective done={cleared === OBSTRUCTIONS.length} text="Clear the market footpaths" count={`${cleared}/${OBSTRUCTIONS.length}`} />
+      </ul>
+    </div>
+  );
+}
+
 /** Active missions, stacked under the XP bar. */
 export function MissionTracker() {
   return (
     <div className="absolute top-20 right-6 flex flex-col gap-3">
       <PlantTracker />
       <CleanupTracker />
+      <FootpathTracker />
     </div>
   );
 }
