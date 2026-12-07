@@ -1,5 +1,6 @@
 "use client";
 
+import { CROSSING_ID, CROSSING_TITLE, ELDERS, useCrossings } from "../missions/crossings";
 import { FOOTPATH_ID, FOOTPATH_TITLE, OBSTRUCTIONS, useFootpaths } from "../missions/footpaths";
 import { TREE_SPOTS } from "@civic/shared";
 import { useProgress } from "../core/progress";
@@ -120,6 +121,30 @@ function FootpathTracker() {
   );
 }
 
+function CrossingTracker() {
+  const status = useProgress((s) => s.missions[CROSSING_ID] ?? "available");
+  const helped = useCrossings((s) => s.helped.length);
+  const following = useCrossings((s) => ELDERS.find((e) => e.id === s.following)?.name ?? null);
+  const waiting = useCrossings((s) => s.waiting);
+  if (status !== "active") return null;
+  return (
+    <div className={PANEL}>
+      <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">Mission · Eri Karai</p>
+      <p className="mt-0.5 font-bold">{CROSSING_TITLE}</p>
+      <ul className="mt-2.5 space-y-1.5">
+        <Objective done={helped === ELDERS.length} text="Help residents across the road" count={`${helped}/${ELDERS.length}`} />
+      </ul>
+      <p className="mt-2.5 text-[11px] text-white/55">
+        {following
+          ? waiting
+            ? `${following} is waiting for you. Go back!`
+            : `${following} is following you. Lead them over the zebra crossing.`
+          : "Look for residents waiting at the crossings by the lake."}
+      </p>
+    </div>
+  );
+}
+
 /** Active missions, stacked under the XP bar. */
 export function MissionTracker() {
   return (
@@ -127,6 +152,7 @@ export function MissionTracker() {
       <PlantTracker />
       <CleanupTracker />
       <FootpathTracker />
+      <CrossingTracker />
     </div>
   );
 }
