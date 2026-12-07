@@ -73,6 +73,12 @@ export function MapOverlay() {
           <span className="-ml-1.5 inline-block h-3 w-3 rounded-sm bg-blue-600" /> Sorting bins
         </span>
         <span className="flex items-center gap-2">
+          <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm bg-blue-800 text-[9px] font-black text-white">B</span> Bus stop
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-full border border-white bg-green-700" /> Cycle stand
+        </span>
+        <span className="flex items-center gap-2">
           <Key wide>Tab</Key> Close map
         </span>
       </div>
