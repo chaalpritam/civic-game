@@ -286,7 +286,7 @@ Talk to Kavya in the park to join the planting drive: press E at a bed to plant 
 
 **Eri Karai:** walk east past the gateway arches on Nehru Street, or take the 21G from the shelter on Gandhi Road by the park (E at a bus stop rides to the other neighbourhood). At the market, Selvi asks you to clear the footpaths: E at each crate, rubble pile, scooter or handcart. By the lake, residents wait at the zebra crossings: E to offer help, then walk slowly over the crossing and they follow. Autos and cars stop for you both.
 
-**Your character and bicycle:** pause (Esc) and open **Character** to choose clothes, colours, skin tone and hair; other players see the change. Take a bicycle from a cycle stand (by the park, the market and the lake) with E. W/S pedal and brake, A/D steer, Shift pedals harder, and E gets off and parks it where you are.
+**Your character and bicycle:** pause (Esc) and open **Character** to choose build, height, clothes, colours, skin tone, hair and facial hair. The camera comes in close so you can see each change, and other players see it too. Take a bicycle from a cycle stand (by the park, the market and the lake) with E. W/S pedal and brake, A/D steer, Shift pedals harder, and E gets off and parks it where you are.
 
 **Development aids** (dev server only), from the browser console:
 
@@ -322,8 +322,10 @@ apps/web/                  Next.js app (the game client)
                            snapshot interpolation, remote players
     npc/                   Pedestrian navigation graph and crowd, mission givers,
                            elderly residents who follow you across the road
-    player/                Kinematic character controller, camera, character
-                           model, appearance, bicycle
+    player/                Kinematic character controller, camera, appearance,
+                           bicycle; CharacterModel draws every character
+    player/character/      Looks and procedural poses (renderer-independent),
+                           the sculpted HumanModel and its head, cached parts
     traffic/               Lane loops round city blocks and the autos and cars
                            that drive them
     ui/                    Title screen, HUD, mini-map, pause menu (profile,
@@ -358,7 +360,7 @@ One API process hosts the neighbourhood's room in memory, up to 50 players. To s
 
 **How the city grows.** A city (`packages/shared/src/neighbourhoods.ts`) is one continuous map that everyone in it shares; neighbourhoods are districts of it, each with its own places, goals and missions. Chennai has two: Thiru Nagar (the original 3×3 blocks) and Eri Karai to the east (a lake, a morning market and a bus stand), joined by gateway arches and route 21G. The layout is seeded per neighbourhood, so adding Eri Karai left every Thiru Nagar building, tree and lamp exactly where it was. To add a neighbourhood: register it with its x range and places, give `layout.ts` its blocks and streets, and add a bus stop. Another city is another entry in `CITIES` with its own world room.
 
-**Characters and vehicles.** An appearance is a clothing style (shirt and trousers, veshti or saree), a hair style and indexes into fixed palettes, so a client can't send arbitrary colours. It is saved with progress and validated again by the server, which shares it with the room. Bicycles come from cycle stands and stay where you leave them. Riding is a separate mode of the same kinematic controller, and other players see you riding. Ambient traffic is kinematic and local to each client. It brakes for anyone in the lane ahead: you, pedestrians, and residents you are helping across.
+**Characters and vehicles.** Characters are sculpted humans built in code: jointed limbs with elbows and knees, a shaped torso, and a face with eyes, brows, nose, lips and ears. Their walking, running, riding and reaching come from a procedural pose (`player/character/pose.ts`) that doesn't depend on how the body is drawn. Every character renders through `CharacterModel`, so a rigged GLTF model can replace `HumanModel` later with no change to the wardrobe, saving or multiplayer. An appearance is a build, a height, a clothing style (shirt and trousers, veshti or saree), a hair style, facial hair and indexes into fixed palettes, so a client can't send arbitrary values. It is saved with progress and validated again by the server, which shares it with the room. Bicycles come from cycle stands and stay where you leave them. Riding is a separate mode of the same kinematic controller, and other players see you riding. Ambient traffic is kinematic and local to each client. It brakes for anyone in the lane ahead: you, pedestrians, and residents you are helping across.
 
 Known limit: challenge contributions are reported by the client. The per-player cap, the rate limit and the Origin check keep it fair among ordinary players, but not against someone scripting many accounts.
 
