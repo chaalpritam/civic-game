@@ -131,43 +131,40 @@ export function fillStreets(area: MapAreaData): MapBuilding[] {
   for (const road of area.roads) {
     if (road.kind !== "major" && road.kind !== "street") continue;
     const major = road.kind === "major";
-    for (let i = 0; i < road.points.length - 1; i++) {
-      const a = road.points[i];
-      const b = road.points[i + 1];
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (len < 8) continue;
-      const ux = (b[0] - a[0]) / len;
-      const uz = (b[1] - a[1]) / len;
-      for (const side of [1, -1]) {
+    const along = walker(road.points);
+    for (const side of [1, -1]) {
+      const setback = road.width / 2 + FOOTPATH + 0.4;
+      let s = 2;
+      while (s < along.length - 6) {
+        const front = 7 + rand() * 9;
+        const depth = 8 + rand() * (major ? 12 : 8);
+        // Square to the street where the lot starts; the free check rejects lots a bend would cut into.
+        const [ax, az, ux, uz] = along.at(s + front / 2);
         // Left-hand normal times side: which side of the street this lot faces.
         const nx = -uz * side;
         const nz = ux * side;
-        const setback = road.width / 2 + FOOTPATH + 0.4;
-        let s = 2;
-        while (s < len - 4) {
-          const front = 7 + rand() * 9;
-          const depth = 8 + rand() * (major ? 12 : 8);
-          const s1 = Math.min(len - 1, s + front);
-          const corners: Point[] = [
-            [a[0] + ux * s + nx * setback, a[1] + uz * s + nz * setback],
-            [a[0] + ux * s1 + nx * setback, a[1] + uz * s1 + nz * setback],
-            [a[0] + ux * s1 + nx * (setback + depth), a[1] + uz * s1 + nz * (setback + depth)],
-            [a[0] + ux * s + nx * (setback + depth), a[1] + uz * s + nz * (setback + depth)],
-          ];
-          if (s1 - s > 5 && lotIsFree(grid, corners)) {
-            const id = -(out.length + 1);
-            const floors = major ? 3 + Math.floor(rand() * 4) : 2 + Math.floor(rand() * 3);
-            out.push({
-              id,
-              footprint: corners.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as Point),
-              height: Math.round((floors * 3.2 + 0.6) * 10) / 10,
-              minHeight: 0,
-              levels: floors,
-              kind: "filler",
-            });
-            markPolygon(grid, corners, GAP);
-          }
-          s = s1 + 0.6 + rand() * 1.4;
+        const h = front / 2;
+        const corners: Point[] = [
+          [ax - ux * h + nx * setback, az - uz * h + nz * setback],
+          [ax + ux * h + nx * setback, az + uz * h + nz * setback],
+          [ax + ux * h + nx * (setback + depth), az + uz * h + nz * (setback + depth)],
+          [ax - ux * h + nx * (setback + depth), az - uz * h + nz * (setback + depth)],
+        ];
+        if (lotIsFree(grid, corners)) {
+          const floors = major ? 3 + Math.floor(rand() * 4) : 2 + Math.floor(rand() * 3);
+          out.push({
+            id: -(out.length + 1),
+            footprint: corners.map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as Point),
+            height: Math.round((floors * 3.2 + 0.6) * 10) / 10,
+            minHeight: 0,
+            levels: floors,
+            kind: "filler",
+          });
+          markPolygon(grid, corners, GAP);
+          s += front + 0.6 + rand() * 1.4;
+        } else {
+          // Blocked: edge forward a little and try a fresh lot.
+          s += 2;
         }
       }
     }
@@ -175,17 +172,40 @@ export function fillStreets(area: MapAreaData): MapBuilding[] {
   return out;
 }
 
+/** Points and directions by distance along a polyline. */
+function walker(points: Point[]) {
+  const cum = [0];
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  return {
+    length: cum[cum.length - 1],
+    /** [x, z, ux, uz] at distance d. */
+    at(d: number): [number, number, number, number] {
+      let i = 1;
+      while (i < cum.length - 1 && cum[i] < d) i++;
+      const [x0, z0] = points[i - 1];
+      const [x1, z1] = points[i];
+      const len = cum[i] - cum[i - 1] || 1;
+      const t = Math.max(0, Math.min(1, (d - cum[i - 1]) / len));
+      return [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, (x1 - x0) / len, (z1 - z0) / len];
+    },
+  };
+}
+
 /** True when every sample point across the lot is unclaimed. */
 function lotIsFree(grid: Grid, corners: Point[]) {
   const [p0, p1, , p3] = corners;
   const ex = [p1[0] - p0[0], p1[1] - p0[1]];
   const ey = [p3[0] - p0[0], p3[1] - p0[1]];
-  const nx = Math.max(2, Math.ceil(Math.hypot(ex[0], ex[1]) / CELL) + 1);
-  const ny = Math.max(2, Math.ceil(Math.hypot(ey[0], ey[1]) / CELL) + 1);
+  const lx = Math.hypot(ex[0], ex[1]);
+  const ly = Math.hypot(ey[0], ey[1]);
+  // Sample inside the lot by about a cell: the grid's cells overhang the edges of what they mark.
+  const inset = CELL * 0.75;
+  const nx = Math.max(2, Math.ceil(lx / CELL) + 1);
+  const ny = Math.max(2, Math.ceil(ly / CELL) + 1);
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < ny; j++) {
-      const s = i / (nx - 1);
-      const t = j / (ny - 1);
+      const s = (inset + ((lx - inset * 2) * i) / (nx - 1)) / lx;
+      const t = (inset + ((ly - inset * 2) * j) / (ny - 1)) / ly;
       if (grid.taken(p0[0] + ex[0] * s + ey[0] * t, p0[1] + ex[1] * s + ey[1] * t)) return false;
     }
   }
