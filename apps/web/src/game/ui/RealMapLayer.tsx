@@ -5,7 +5,10 @@ import type { MapAreaData, MapRoad, Point } from "@civic/shared";
 import { areaBuildings } from "../real/buildings";
 import { useRealWorld } from "../real/store";
 
-/** SVG map of a real place, drawn from its map data. World x/z map to SVG x/y; north is up (−z). */
+/**
+ * SVG map of a real place, drawn from its map data. World x/z map to SVG x/y; north is up (−z).
+ * Shapes are keyed by position: a way clipped at the area's edge can leave pieces sharing an id.
+ */
 
 const AREA_FILL: Record<string, string> = {
   park: "#3f6b34",
@@ -66,15 +69,15 @@ function Layer({ area, labels }: { area: MapAreaData; labels: boolean }) {
   return (
     <g>
       <rect x={0} y={0} width={w} height={h} fill="#4a4e55" />
-      {area.areas.map((a) => (
-        <path key={a.id} d={a.rings.map((r) => path(r, true)).join("")} fill={AREA_FILL[a.kind] ?? "#55585e"} fillRule="evenodd" />
+      {area.areas.map((a, i) => (
+        <path key={i} d={a.rings.map((r) => path(r, true)).join("")} fill={AREA_FILL[a.kind] ?? "#55585e"} fillRule="evenodd" />
       ))}
-      {area.waterways.map((r) => (
-        <path key={r.id} d={path(r.points)} stroke={AREA_FILL.water} strokeWidth={r.width} fill="none" strokeLinecap="round" />
+      {area.waterways.map((r, i) => (
+        <path key={i} d={path(r.points)} stroke={AREA_FILL.water} strokeWidth={r.width} fill="none" strokeLinecap="round" />
       ))}
-      {shapes.roads.map((r) => (
+      {shapes.roads.map((r, i) => (
         <path
-          key={r.id}
+          key={i}
           d={path(r.points)}
           stroke={ROAD_COLOUR[r.kind]}
           strokeWidth={r.kind === "path" || r.kind === "steps" ? Math.max(1.4, r.width) : r.width}
@@ -84,8 +87,8 @@ function Layer({ area, labels }: { area: MapAreaData; labels: boolean }) {
           strokeLinejoin="round"
         />
       ))}
-      {shapes.buildings.map((b) => (
-        <path key={b.id} d={path(b.footprint, true)} fill={b.kind === "filler" ? "#7d776c" : "#8d877b"} stroke="#2e3034" strokeWidth={0.4} />
+      {shapes.buildings.map((b, i) => (
+        <path key={i} d={path(b.footprint, true)} fill={b.kind === "filler" ? "#7d776c" : "#8d877b"} stroke="#2e3034" strokeWidth={0.4} />
       ))}
       {labels &&
         shapes.labels.map((l) => (
