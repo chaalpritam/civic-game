@@ -1,0 +1,60 @@
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import { CONFIG, type Config } from "../config.js";
+
+/** Raised when Overpass can't answer (busy, timed out, or down). */
+export class OverpassUnavailable extends Error {}
+
+const TIMEOUT_MS = 45_000;
+/** Pause between requests: the public Overpass service asks clients to be gentle. */
+const MIN_GAP_MS = 1_000;
+const RETRY_STATUS = new Set([429, 502, 503, 504]);
+
+/**
+ * Talks to an Overpass API server. Requests run one at a time with a short
+ * gap, and are retried once after a back-off when the server is busy.
+ * Identifies itself generically: no personal or player data is sent, only
+ * the query (an area's bounding box).
+ */
+@Injectable()
+export class OverpassClient {
+  private readonly logger = new Logger(OverpassClient.name);
+  private queue: Promise<unknown> = Promise.resolve();
+  private last = 0;
+
+  constructor(@Inject(CONFIG) private readonly config: Config) {}
+
+  query(ql: string): Promise<unknown> {
+    const run = this.queue.then(() => this.send(ql));
+    // Keep the queue going whether this request succeeds or fails.
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async send(ql: string, attempt = 0): Promise<unknown> {
+    const wait = this.last + MIN_GAP_MS - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    this.last = Date.now();
+
+    const started = Date.now();
+    let res: Response;
+    try {
+      res = await fetch(this.config.overpassUrl, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "civic-game/0.1 (map areas)" },
+        body: new URLSearchParams({ data: ql }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw new OverpassUnavailable(`Overpass request failed: ${(err as Error).message}`);
+    }
+    if (RETRY_STATUS.has(res.status) && attempt === 0) {
+      this.logger.warn(`Overpass busy (${res.status}); retrying shortly`);
+      await new Promise((r) => setTimeout(r, 5_000));
+      return this.send(ql, 1);
+    }
+    if (!res.ok) throw new OverpassUnavailable(`Overpass answered ${res.status}`);
+    const json = await res.json();
+    this.logger.log(`Overpass answered in ${Date.now() - started} ms`);
+    return json;
+  }
+}
