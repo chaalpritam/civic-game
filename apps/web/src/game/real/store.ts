@@ -15,6 +15,23 @@ interface RealWorldStore {
   load: () => Promise<void>;
 }
 
+/**
+ * Load an area, asking again if a slow first fetch drops on the way (the
+ * server keeps fetching and caches the result, so a retry picks it up).
+ * A 503 means OpenStreetMap itself is unavailable: no point asking again.
+ */
+async function fetchArea(place: RealPlace, attempts = 3): Promise<MapAreaData> {
+  for (let i = 1; ; i++) {
+    try {
+      return await api.mapArea(place.tile);
+    } catch (err) {
+      const unavailable = err instanceof ApiError && (err.status === 503 || err.status < 500);
+      if (unavailable || i >= attempts) throw err;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
+
 export const useRealWorld = create<RealWorldStore>()((set, get) => ({
   place: placeFromUrl(),
   status: "idle",
@@ -25,7 +42,7 @@ export const useRealWorld = create<RealWorldStore>()((set, get) => ({
     if (!place || status === "loading") return;
     set({ status: "loading", error: null });
     try {
-      const area = await api.mapArea(place.tile);
+      const area = await fetchArea(place);
       set({ status: "ready", area });
     } catch (err) {
       const busy = err instanceof ApiError && err.status === 503;
