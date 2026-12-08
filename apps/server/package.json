@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "db:migrate": "node scripts/migrate.mjs",
     "bots": "node scripts/bots.mjs",
-    "world:reset": "node scripts/reset-world.mjs"
+    "world:reset": "node scripts/reset-world.mjs",
+    "map:fetch": "node scripts/map-fetch.mjs"
   },
   "dependencies": {
     "@civic/shared": "workspace:^",
