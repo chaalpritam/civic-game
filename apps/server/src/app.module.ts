@@ -10,10 +10,13 @@ import { CityController } from "./city/city.controller.js";
 import { WorldGateway } from "./realtime/world.gateway.js";
 import { WorldRoom } from "./realtime/world-room.service.js";
 import { SharedWorldService } from "./realtime/shared-world.service.js";
+import { MapsController } from "./maps/maps.controller.js";
+import { MapsService } from "./maps/maps.service.js";
+import { OverpassClient } from "./maps/overpass.client.js";
 
 @Module({
   imports: [DbModule],
-  controllers: [HealthController, MeController, ProgressController, CityController],
-  providers: [SessionService, SessionGuard, ProgressService, SharedWorldService, WorldRoom, WorldGateway],
+  controllers: [HealthController, MeController, ProgressController, CityController, MapsController],
+  providers: [SessionService, SessionGuard, ProgressService, SharedWorldService, WorldRoom, WorldGateway, OverpassClient, MapsService],
 })
 export class AppModule {}
