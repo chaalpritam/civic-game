@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { fillStreets } from "@civic/shared";
 import { useGame } from "../core/store";
 import { Player } from "../player/Player";
 import { setActiveWorld, STORY_WORLD } from "../world/active";
+import { areaBuildings } from "./buildings";
 import { RealBuildings } from "./RealBuildings";
 import { RealProps } from "./RealProps";
 import { RealStreets } from "./RealStreets";
@@ -31,7 +31,7 @@ export function RealWorld() {
     setActiveWorld(w);
     return w;
   }, [place, area]);
-  const buildings = useMemo(() => (area ? [...area.buildings, ...fillStreets(area)] : []), [area]);
+  const buildings = useMemo(() => (area ? areaBuildings(area) : []), [area]);
 
   useEffect(() => {
     if (!world) return;
