@@ -32,7 +32,22 @@ export class OverpassClient {
     return run;
   }
 
-  private async send(ql: string, attempt = 0): Promise<unknown> {
+  /** Try each configured server in turn; the first complete answer wins. */
+  private async send(ql: string): Promise<unknown> {
+    let lastError: Error = new OverpassUnavailable("No Overpass servers configured");
+    for (const url of this.config.overpassUrls) {
+      try {
+        return await this.sendTo(url, ql);
+      } catch (err) {
+        if (!(err instanceof OverpassUnavailable)) throw err;
+        this.logger.warn(`${new URL(url).host}: ${err.message}`);
+        lastError = err;
+      }
+    }
+    throw lastError;
+  }
+
+  private async sendTo(url: string, ql: string, attempt = 0): Promise<unknown> {
     const wait = this.last + MIN_GAP_MS - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     this.last = Date.now();
@@ -40,7 +55,7 @@ export class OverpassClient {
     const started = Date.now();
     let res: Response;
     try {
-      res = await fetch(this.config.overpassUrl, {
+      res = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "civic-game/0.1 (map areas)" },
         body: new URLSearchParams({ data: ql }),
@@ -52,10 +67,16 @@ export class OverpassClient {
     if (RETRY_STATUS.has(res.status) && attempt === 0) {
       this.logger.warn(`Overpass busy (${res.status}); retrying shortly`);
       await new Promise((r) => setTimeout(r, 5_000));
-      return this.send(ql, 1);
+      return this.sendTo(url, ql, 1);
     }
     if (!res.ok) throw new OverpassUnavailable(`Overpass answered ${res.status}`);
-    const json = await res.json();
+    let json: unknown;
+    try {
+      json = await res.json();
+    } catch {
+      // Busy mirrors sometimes answer 200 with an XML or HTML error page.
+      throw new OverpassUnavailable("Overpass answered with something other than JSON");
+    }
     // A partial answer must not be cached as if it were the whole area.
     const failure = overpassFailure(json);
     if (failure) throw new OverpassUnavailable(`Overpass gave an incomplete answer: ${failure}`);

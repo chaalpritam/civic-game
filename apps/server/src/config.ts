@@ -5,8 +5,8 @@ export interface Config {
   databaseUrl: string;
   /** Allowed browser origin when the web app calls the API directly (not via the Next.js proxy). */
   webOrigin: string;
-  /** Overpass API endpoint for OpenStreetMap data (public by default; point at a self-hosted one to scale). */
-  overpassUrl: string;
+  /** Overpass API endpoints for OpenStreetMap data, tried in order (public mirrors by default; use a self-hosted one to scale). */
+  overpassUrls: string[];
   /** Days before a cached map area is fetched again. */
   mapCacheDays: number;
 }
@@ -16,7 +16,10 @@ export function loadConfig(): Config {
     port: Number(process.env.PORT ?? 4000),
     databaseUrl: process.env.DATABASE_URL ?? "postgres://civic:civic@localhost:54329/civic",
     webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
-    overpassUrl: process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter",
+    overpassUrls: (process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter")
+      .split(",")
+      .map((u) => u.trim())
+      .filter(Boolean),
     mapCacheDays: Number(process.env.MAP_CACHE_DAYS ?? 30),
   };
 }
