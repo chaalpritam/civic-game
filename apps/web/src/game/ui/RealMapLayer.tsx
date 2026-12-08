@@ -94,10 +94,10 @@ function Layer({ area, labels }: { area: MapAreaData; labels: boolean }) {
             x={l.x}
             y={l.z}
             transform={`rotate(${l.angle} ${l.x} ${l.z})`}
-            fontSize={5}
+            fontSize={8}
             fill="#f4f1ea"
             stroke="#22252a"
-            strokeWidth={1.2}
+            strokeWidth={1.8}
             paintOrder="stroke"
             textAnchor="middle"
             dominantBaseline="middle"
