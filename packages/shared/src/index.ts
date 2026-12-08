@@ -13,3 +13,4 @@ export * from "./geo";
 export * from "./mapdata";
 export * from "./osm";
 export * from "./cities";
+export * from "./fill";
