@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { projection, tileCorner, tileFor } from "./geo";
-import { assembleRings, buildingHeight, clipLine, convertOverpass, parseMetres, roadWidth } from "./osm";
+import { assembleRings, buildingHeight, clipLine, convertOverpass, overpassFailure, parseMetres, roadWidth } from "./osm";
 
 const tile = tileFor({ lat: 13.0418, lon: 80.2341 });
 const proj = projection(tileCorner(tile));
@@ -73,4 +73,9 @@ test("converts an Overpass response", () => {
   assert.deepEqual(data.areas.map((a) => [a.kind, a.name]), [["park", "Natesan Park"], ["water", "Tank"]]);
   assert.deepEqual(data.pois.map((p) => p.id), [6], "points outside the area are left to their own");
   assert.equal(data.attribution, "© OpenStreetMap contributors");
+});
+
+test("spots Overpass answers cut short by a timeout", () => {
+  assert.match(overpassFailure({ remark: "runtime error: Query timed out in \"query\" at line 3 after 26 seconds." }) ?? "", /timed out/);
+  assert.equal(overpassFailure({ elements: [] }), null);
 });

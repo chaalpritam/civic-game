@@ -1,10 +1,12 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { overpassFailure } from "@civic/shared";
 import { CONFIG, type Config } from "../config.js";
 
 /** Raised when Overpass can't answer (busy, timed out, or down). */
 export class OverpassUnavailable extends Error {}
 
-const TIMEOUT_MS = 45_000;
+/** A little longer than the query's own 90 s limit. */
+const TIMEOUT_MS = 100_000;
 /** Pause between requests: the public Overpass service asks clients to be gentle. */
 const MIN_GAP_MS = 1_000;
 const RETRY_STATUS = new Set([429, 502, 503, 504]);
@@ -54,6 +56,9 @@ export class OverpassClient {
     }
     if (!res.ok) throw new OverpassUnavailable(`Overpass answered ${res.status}`);
     const json = await res.json();
+    // A partial answer must not be cached as if it were the whole area.
+    const failure = overpassFailure(json);
+    if (failure) throw new OverpassUnavailable(`Overpass gave an incomplete answer: ${failure}`);
     this.logger.log(`Overpass answered in ${Date.now() - started} ms`);
     return json;
   }

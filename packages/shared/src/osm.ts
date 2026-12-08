@@ -430,8 +430,17 @@ export function convertOverpass(json: unknown, tile: TileId, fetchedAt = new Dat
   };
 }
 
+/**
+ * Overpass reports a query that ran out of time or memory in `remark` and
+ * still answers 200 with whatever it had: such a response is incomplete.
+ */
+export function overpassFailure(json: unknown): string | null {
+  const remark = typeof json === "object" && json !== null ? (json as { remark?: unknown }).remark : undefined;
+  return typeof remark === "string" && /error|timed out|out of memory/i.test(remark) ? remark : null;
+}
+
 /** The Overpass QL query for an area: everything convertOverpass understands, with full geometry. */
-export function overpassQuery(b: { south: number; west: number; north: number; east: number }, timeout = 25): string {
+export function overpassQuery(b: { south: number; west: number; north: number; east: number }, timeout = 90): string {
   const bbox = [b.south, b.west, b.north, b.east].map((v) => v.toFixed(7)).join(",");
   return `[out:json][timeout:${timeout}][bbox:${bbox}];
 (
