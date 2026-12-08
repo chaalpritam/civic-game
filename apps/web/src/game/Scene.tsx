@@ -33,6 +33,7 @@ import { Gateways } from "./world/Gateways";
 import { BikeStands } from "./world/BikeStands";
 import { RealWorld } from "./real/RealWorld";
 import { useRealWorld } from "./real/store";
+import { placeKey } from "./real/place";
 
 function ReadySignal() {
   useEffect(() => {
@@ -42,12 +43,13 @@ function ReadySignal() {
 }
 
 export function Scene() {
-  const real = useRealWorld((s) => s.place !== null);
+  const place = useRealWorld((s) => s.place);
   return (
     <>
       <Environment />
       <Physics timeStep={1 / 60} interpolate gravity={[0, -26, 0]}>
-        {real ? <RealWorld /> : <StoryCity />}
+        {/* A new place remounts its world, so everything (player included) starts fresh there. */}
+        {place ? <RealWorld key={placeKey(place)} /> : <StoryCity />}
       </Physics>
     </>
   );
