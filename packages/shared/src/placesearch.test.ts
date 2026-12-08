@@ -17,7 +17,7 @@ test("parses Nominatim results into names and details", () => {
     { osm_type: "way", osm_id: 4, lat: "51.5", lon: "-0.12", display_name: "Covent Garden, London, England" },
   ]);
   assert.equal(results.length, 2, "duplicate and invalid entries dropped");
-  assert.deepEqual(results[0], { id: "relation/1", name: "Mylapore", detail: "Tamil Nadu, 600004, India", lat: 13.0339, lon: 80.2619 });
+  assert.deepEqual(results[0], { id: "relation/1", name: "Mylapore", detail: "Chennai District, Tamil Nadu, India", lat: 13.0339, lon: 80.2619 });
   assert.equal(results[1].name, "Covent Garden");
   assert.equal(results[1].detail, "London, England");
   assert.deepEqual(parseNominatim({ error: "x" }), []);

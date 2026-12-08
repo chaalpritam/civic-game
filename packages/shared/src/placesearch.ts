@@ -53,7 +53,8 @@ export function parseNominatim(json: unknown): PlaceResult[] {
     const parts = (item.display_name ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     const name = item.name?.trim() || parts[0];
     if (!name) continue;
-    const rest = parts[0] === name ? parts.slice(1) : parts;
+    // Postcodes add nothing to "where is this?".
+    const rest = (parts[0] === name ? parts.slice(1) : parts).filter((p) => !/^[\d\s-]+$/.test(p));
     // Long addresses: keep the broad end (city, region, country).
     const detail = rest.slice(-3).join(", ");
     const key = `${name}|${detail}`;
