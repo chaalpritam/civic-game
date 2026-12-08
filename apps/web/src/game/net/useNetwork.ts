@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { isRealWorld } from "../real/store";
 import { SEND_HZ, type ClientMessage, type NetState } from "@civic/shared";
 import { runtime } from "../core/runtime";
 import { useProgress } from "../core/progress";
@@ -38,6 +39,8 @@ function changed(a: NetState | null, b: NetState) {
 /** Connect to the neighbourhood server while the game is open, and share the player's movement. */
 export function useNetwork() {
   useEffect(() => {
+    // Real places get multiplayer rooms of their own in a later phase; until then they're single-player.
+    if (isRealWorld()) return;
     const socket = new WorldSocket(worldSocketUrl(), (status) => {
       useNet.setState(status === "online" ? { status } : { status, players: {} });
       if (status !== "online") clearRemotes();

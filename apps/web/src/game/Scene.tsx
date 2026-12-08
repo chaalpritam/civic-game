@@ -31,6 +31,8 @@ import { Lake } from "./world/Lake";
 import { Market } from "./world/Market";
 import { Gateways } from "./world/Gateways";
 import { BikeStands } from "./world/BikeStands";
+import { RealWorld } from "./real/RealWorld";
+import { useRealWorld } from "./real/store";
 
 function ReadySignal() {
   useEffect(() => {
@@ -40,40 +42,50 @@ function ReadySignal() {
 }
 
 export function Scene() {
+  const real = useRealWorld((s) => s.place !== null);
   return (
     <>
       <Environment />
       <Physics timeStep={1 / 60} interpolate gravity={[0, -26, 0]}>
-        <Streets />
-        <Buildings />
-        <StreetProps />
-        <Vehicles />
-        <Park />
-        <ParkBeds />
-        <Lake />
-        <Market />
-        <Gateways />
-        <BikeStands />
-        <FestivalLights />
-        <Temple />
-        <NoticeBoard />
-        <StreetGrime />
-        <SortingStations />
-        <CleanStreet />
-        <Litter />
-        <FocusMarker />
-        <Pedestrians />
-        <Meena />
-        <Kavya />
-        <Selvi />
-        <Obstructions />
-        <Traffic />
-        <Elders />
-        <BusStops />
-        <RemotePlayers />
-        <Player />
-        <ReadySignal />
+        {real ? <RealWorld /> : <StoryCity />}
       </Physics>
+    </>
+  );
+}
+
+/** The hand-built Thiru Nagar and Eri Karai, with their missions and people. */
+function StoryCity() {
+  return (
+    <>
+      <Streets />
+      <Buildings />
+      <StreetProps />
+      <Vehicles />
+      <Park />
+      <ParkBeds />
+      <Lake />
+      <Market />
+      <Gateways />
+      <BikeStands />
+      <FestivalLights />
+      <Temple />
+      <NoticeBoard />
+      <StreetGrime />
+      <SortingStations />
+      <CleanStreet />
+      <Litter />
+      <FocusMarker />
+      <Pedestrians />
+      <Meena />
+      <Kavya />
+      <Selvi />
+      <Obstructions />
+      <Traffic />
+      <Elders />
+      <BusStops />
+      <RemotePlayers />
+      <Player />
+      <ReadySignal />
     </>
   );
 }

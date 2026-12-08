@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { RigidBody, TrimeshCollider } from "@react-three/rapier";
-import { fillStreets, type MapAreaData } from "@civic/shared";
+import type { MapBuilding } from "@civic/shared";
 import { windowTexture } from "../world/textures";
 import { buildingGeometry } from "./geometry";
 
@@ -19,12 +19,11 @@ function wallCollider(positions: ArrayLike<number>) {
  * ones on empty street frontage. Walls carry a window every 3 m per floor,
  * tinted per building; one triangle-mesh collider keeps the player out.
  */
-export function RealBuildings({ area }: { area: MapAreaData }) {
+export function RealBuildings({ buildings }: { buildings: MapBuilding[] }) {
   const { walls, roofs, collider } = useMemo(() => {
-    const all = [...area.buildings, ...fillStreets(area)];
-    const g = buildingGeometry(all);
+    const g = buildingGeometry(buildings);
     return { ...g, collider: wallCollider(g.walls.getAttribute("position").array) };
-  }, [area]);
+  }, [buildings]);
 
   useEffect(
     () => () => {
