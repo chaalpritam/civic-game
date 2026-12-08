@@ -1,5 +1,7 @@
 import type {
   CommunityStats,
+  MapAreaData,
+  TileId,
   Profile,
   ProgressResponse,
   SaveProgressRequest,
@@ -33,4 +35,6 @@ export const api = {
   saveProgress: (body: SaveProgressRequest, keepalive = false) =>
     request<SaveProgressResponse>("/progress", { method: "PUT", body: JSON.stringify(body), keepalive }),
   city: () => request<CommunityStats>("/city"),
+  /** A real-world map area. The first visit to an area can take most of a minute. */
+  mapArea: (t: TileId) => request<MapAreaData>(`/map/areas/${t.z}/${t.x}/${t.y}`),
 };
