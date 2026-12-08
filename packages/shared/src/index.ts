@@ -12,3 +12,4 @@ export * from "./appearance";
 export * from "./geo";
 export * from "./mapdata";
 export * from "./osm";
+export * from "./cities";
