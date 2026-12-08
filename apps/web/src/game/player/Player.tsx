@@ -15,12 +15,11 @@ import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
 import { useProgress } from "../core/progress";
 import { labelOf, nearestInteractable } from "../core/interactions";
-import { SPAWN, groundY, locate } from "../world/layout";
+import { activeWorld } from "../world/active";
 import { CharacterModel } from "./CharacterModel";
 import { outfitFor } from "./appearance";
 import { BIKE_OFFSET, Bicycle } from "./Bicycle";
 import { dismount, useRide } from "../missions/bikes";
-import { neighbourhoodAt } from "@civic/shared";
 
 const STEP = 1 / 60; // matches <Physics timeStep>
 const WALK_SPEED = 3.8;
@@ -204,13 +203,13 @@ export function Player() {
     const tp = runtime.debug.teleport;
     if (tp) {
       runtime.debug.teleport = null;
-      next = { x: tp.x, y: groundY(tp.x, tp.z) + FOOT_OFFSET + 0.05, z: tp.z };
+      next = { x: tp.x, y: activeWorld().groundY(tp.x, tp.z) + FOOT_OFFSET + 0.05, z: tp.z };
       v.set(0, 0, 0);
       s.vy = 0;
       b.setTranslation(next, true);
     }
     if (next.y < -15) {
-      next = { ...SPAWN };
+      next = { ...activeWorld().spawn };
       v.set(0, 0, 0);
       s.vy = 0;
       b.setTranslation(next, true);
@@ -243,7 +242,7 @@ export function Player() {
     if (near) {
       focus.x = near.x;
       focus.z = near.z;
-      focus.y = groundY(near.x, near.z);
+      focus.y = activeWorld().groundY(near.x, near.z);
     }
     const store = useGame.getState();
     if (store.prompt !== prompt) store.setPrompt(prompt);
@@ -272,13 +271,13 @@ export function Player() {
     s.locateTimer -= STEP;
     if (s.locateTimer <= 0) {
       s.locateTimer = 0.3;
-      const place = locate(next.x, next.z);
+      const place = activeWorld().locate(next.x, next.z);
       const progress = useProgress.getState();
       if (store.location !== place) {
         store.setLocation(place);
         progress.visit(place);
       }
-      const district = neighbourhoodAt(next.x);
+      const district = activeWorld().district(next.x, next.z);
       if (store.district !== district.name) {
         // Greet the player when they cross into another neighbourhood (not on spawn).
         if (store.district) store.showBanner({ kicker: "Welcome to", title: district.name, detail: district.tagline });
@@ -348,7 +347,7 @@ export function Player() {
       ref={body}
       type="kinematicPosition"
       colliders={false}
-      position={[SPAWN.x, SPAWN.y, SPAWN.z]}
+      position={[activeWorld().spawn.x, activeWorld().spawn.y, activeWorld().spawn.z]}
       enabledRotations={[false, false, false]}
     >
       <CapsuleCollider ref={collider} args={[CAPSULE_HALF, CAPSULE_RADIUS]} />

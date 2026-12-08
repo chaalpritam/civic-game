@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
-import { CURRENT_CITY, neighbourhoodAt } from "@civic/shared";
-import { BOUNDS, locate } from "../world/layout";
+import { CURRENT_CITY } from "@civic/shared";
+import { BOUNDS } from "../world/layout";
+import { activeWorld } from "../world/active";
 import { Key } from "./Key";
 import { CityLayer, MissionMarkers, NoticeMarker, OtherPlayers, PlayerArrow, arrowTransform } from "./MapLayers";
 import { NeighbourhoodPanel } from "./NeighbourhoodPanel";
@@ -22,7 +23,8 @@ export function MapOverlay() {
     const tick = () => {
       const p = runtime.player;
       arrow.current?.setAttribute("transform", arrowTransform(p.position.x, p.position.z, p.facing));
-      if (place.current) place.current.textContent = `${locate(p.position.x, p.position.z)}, ${neighbourhoodAt(p.position.x).name}`;
+      const world = activeWorld();
+      if (place.current) place.current.textContent = `${world.locate(p.position.x, p.position.z)}, ${world.district(p.position.x, p.position.z).name}`;
       raf = requestAnimationFrame(tick);
     };
     tick();
