@@ -10,3 +10,5 @@ export * from "./world";
 export * from "./neighbourhoods";
 export * from "./appearance";
 export * from "./geo";
+export * from "./mapdata";
+export * from "./osm";
