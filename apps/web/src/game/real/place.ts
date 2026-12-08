@@ -1,33 +1,69 @@
-import { DEFAULT_CITY, playCityById, tileFor, type LatLon, type TileId } from "@civic/shared";
+import { DEFAULT_CITY, playCityById, tileFor, tileKey, type LatLon, type TileId } from "@civic/shared";
+
+/** How a place was chosen: from the city list, a search, the device's location, or a shared link. */
+export type PlaceSource = "city" | "search" | "device" | "link";
 
 /** A real place to play: where the player starts and the map area around it. */
 export interface RealPlace extends LatLon {
   /** What to call where the player starts, e.g. "T. Nagar". */
   name: string;
-  /** The city, e.g. "Chennai". */
+  /** The city or broader area, e.g. "Chennai". */
   city: string;
   tile: TileId;
+  source: PlaceSource;
 }
 
-export function placeAt(p: LatLon, name: string, city: string): RealPlace {
-  return { lat: p.lat, lon: p.lon, name, city, tile: tileFor(p) };
+export function placeAt(p: LatLon, name: string, city: string, source: PlaceSource): RealPlace {
+  return { lat: p.lat, lon: p.lon, name, city, tile: tileFor(p), source };
 }
+
+/** Identifies a place for remounting the world when it changes. */
+export const placeKey = (p: RealPlace) => `${tileKey(p.tile)}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+
+const validLatLon = (lat: number, lon: number) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 85 && Math.abs(lon) <= 180;
 
 /**
- * The real place asked for in the address bar, if any: `?place=<city id>`
- * (e.g. ?place=chennai) or `?at=<lat>,<lon>`. Without either, the game
- * opens in the story city. (Phase 3 replaces this with a place picker.)
+ * A place asked for in a shared link: `?place=<city id>` (e.g. ?place=chennai)
+ * or `?at=<lat>,<lon>`.
  */
 export function placeFromUrl(search = typeof window === "undefined" ? "" : window.location.search): RealPlace | null {
   const params = new URLSearchParams(search);
   const id = params.get("place");
   if (id) {
     const city = playCityById(id) ?? (id === "default" ? DEFAULT_CITY : undefined);
-    if (city) return placeAt(city, city.start, city.name);
+    if (city) return placeAt(city, city.start, city.name, "city");
   }
   const at = params.get("at")?.split(",").map(Number);
-  if (at && at.length === 2 && at.every(Number.isFinite) && Math.abs(at[0]) <= 85 && Math.abs(at[1]) <= 180) {
-    return placeAt({ lat: at[0], lon: at[1] }, "Dropped pin", "Somewhere");
-  }
+  if (at && at.length === 2 && validLatLon(at[0], at[1])) return placeAt({ lat: at[0], lon: at[1] }, "Dropped pin", "Shared link", "link");
   return null;
+}
+
+const SAVED = "civic-place-v1";
+
+/**
+ * The last city or searched place, kept on this device so the game reopens
+ * there. A device location is never saved: it is asked for afresh each time.
+ */
+export function savedPlace(): RealPlace | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const p = JSON.parse(localStorage.getItem(SAVED) ?? "null") as Partial<RealPlace> | null;
+    if (!p || typeof p.name !== "string" || typeof p.city !== "string" || !validLatLon(Number(p.lat), Number(p.lon))) return null;
+    return placeAt({ lat: Number(p.lat), lon: Number(p.lon) }, p.name, p.city, p.source === "search" ? "search" : "city");
+  } catch {
+    return null;
+  }
+}
+
+export function savePlace(place: RealPlace | null) {
+  if (typeof window === "undefined") return;
+  if (!place) localStorage.setItem(SAVED, "null");
+  else if (place.source === "city" || place.source === "search") {
+    localStorage.setItem(SAVED, JSON.stringify({ lat: place.lat, lon: place.lon, name: place.name, city: place.city, source: place.source }));
+  }
+}
+
+/** Where the game opens: a shared link first, then the last place chosen here; otherwise the story city. */
+export function initialPlace(): RealPlace | null {
+  return placeFromUrl() ?? savedPlace();
 }
