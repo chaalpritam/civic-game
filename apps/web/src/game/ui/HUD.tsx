@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame, type Toast } from "../core/store";
-import { levelForXp, xpForLevel } from "@civic/shared";
+import { ATTRIBUTION, levelForXp, xpForLevel } from "@civic/shared";
+import { useRealWorld } from "../real/store";
 import { useProgress } from "../core/progress";
 import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
@@ -12,13 +13,16 @@ import { PresencePill } from "./Presence";
 import { ChallengeBar } from "./ChallengeBar";
 
 export function HUD() {
+  // Real places have no missions or shared room yet; those come in later phases.
+  const real = useRealWorld((s) => s.place !== null);
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
       <Location />
-      <PresencePill />
-      <ChallengeBar />
+      {!real && <PresencePill />}
+      {!real && <ChallengeBar />}
       <XpBar />
-      <MissionTracker />
+      {!real && <MissionTracker />}
+      {real && <p className="absolute right-6 bottom-3 text-[10px] text-white/70 drop-shadow">Map data {ATTRIBUTION}</p>}
       <MiniMap />
       <Toasts />
       <BannerView />
