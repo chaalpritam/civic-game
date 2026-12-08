@@ -13,10 +13,12 @@ import { SharedWorldService } from "./realtime/shared-world.service.js";
 import { MapsController } from "./maps/maps.controller.js";
 import { MapsService } from "./maps/maps.service.js";
 import { OverpassClient } from "./maps/overpass.client.js";
+import { NominatimClient } from "./places/nominatim.client.js";
+import { PlacesController } from "./places/places.controller.js";
 
 @Module({
   imports: [DbModule],
-  controllers: [HealthController, MeController, ProgressController, CityController, MapsController],
-  providers: [SessionService, SessionGuard, ProgressService, SharedWorldService, WorldRoom, WorldGateway, OverpassClient, MapsService],
+  controllers: [HealthController, MeController, ProgressController, CityController, MapsController, PlacesController],
+  providers: [SessionService, SessionGuard, ProgressService, SharedWorldService, WorldRoom, WorldGateway, OverpassClient, MapsService, NominatimClient],
 })
 export class AppModule {}

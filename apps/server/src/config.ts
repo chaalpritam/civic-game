@@ -9,6 +9,8 @@ export interface Config {
   overpassUrls: string[];
   /** Days before a cached map area is fetched again. */
   mapCacheDays: number;
+  /** Nominatim geocoder for place search (public by default; self-host to scale). */
+  nominatimUrl: string;
 }
 
 export function loadConfig(): Config {
@@ -21,6 +23,7 @@ export function loadConfig(): Config {
       .map((u) => u.trim())
       .filter(Boolean),
     mapCacheDays: Number(process.env.MAP_CACHE_DAYS ?? 30),
+    nominatimUrl: process.env.NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/search",
   };
 }
 
