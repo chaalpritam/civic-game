@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { roadUsers } from "./roadUsers";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
 import { Quaternion, Vector3 } from "three";
@@ -17,7 +18,6 @@ import { blockLoop, type LaneLoop } from "./lanes";
  */
 
 /** Other people in the road the traffic should stop for, keyed by id. */
-export const roadUsers = new Map<string, { x: number; z: number }>();
 
 const LANE_HALF = PITCH / 2 - CITY.road / 4; // 22.5: the lane nearest the block
 const CORNER_R = 5;

@@ -2,7 +2,7 @@
 
 import { useEffect, createRef, useMemo, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { roadUsers } from "../traffic/Traffic";
+import { roadUsers } from "../traffic/roadUsers";
 import { CapsuleCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from "@react-three/rapier";
 import { Vector3, type Group } from "three";
 import { runtime } from "../core/runtime";
