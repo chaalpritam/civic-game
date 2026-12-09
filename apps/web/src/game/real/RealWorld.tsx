@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { generateAreaMissions } from "@civic/shared";
+import { useProgress } from "../core/progress";
+import { NO_MISSIONS, setAreaMissions } from "../missions/area";
+import { Litter } from "../world/Litter";
+import { SortingStations } from "../world/SortingStations";
+import { Meena } from "../npc/Meena";
 import { useGame } from "../core/store";
 import { Player } from "../player/Player";
 import { setActiveWorld, STORY_WORLD } from "../world/active";
@@ -34,10 +40,16 @@ export function RealWorld() {
   const buildings = useMemo(() => (area ? areaBuildings(area) : []), [area]);
 
   useEffect(() => {
-    if (!world) return;
+    if (!world || !area) return;
+    // Missions start near where the player does, on this place's real streets.
+    setAreaMissions(generateAreaMissions(area, buildings, [world.spawn.x, world.spawn.z]));
+    useProgress.getState().visitArea(`${area.tile.x}-${area.tile.y}`);
     useGame.getState().setReady(true);
-    return () => setActiveWorld(STORY_WORLD);
-  }, [world]);
+    return () => {
+      setAreaMissions(NO_MISSIONS);
+      setActiveWorld(STORY_WORLD);
+    };
+  }, [world, area, buildings]);
 
   if (!area || !world) return null;
   return (
@@ -45,6 +57,9 @@ export function RealWorld() {
       <RealStreets area={area} />
       <RealBuildings buildings={buildings} />
       <RealProps area={area} buildings={buildings} />
+      <Litter />
+      <SortingStations />
+      <Meena />
       <Player />
     </>
   );

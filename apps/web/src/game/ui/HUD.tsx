@@ -13,7 +13,7 @@ import { PresencePill } from "./Presence";
 import { ChallengeBar } from "./ChallengeBar";
 
 export function HUD() {
-  // Real places have no missions or shared room yet; those come in later phases.
+  // Real places have no shared room or challenge yet; those come in a later phase.
   const real = useRealWorld((s) => s.place !== null);
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
@@ -21,7 +21,7 @@ export function HUD() {
       {!real && <PresencePill />}
       {!real && <ChallengeBar />}
       <XpBar />
-      {!real && <MissionTracker />}
+      <MissionTracker />
       {real && <p className="absolute right-6 bottom-3 text-[10px] text-white/70 drop-shadow">Map data {ATTRIBUTION}</p>}
       <MiniMap />
       <Toasts />
