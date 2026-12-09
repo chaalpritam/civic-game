@@ -16,6 +16,7 @@ export function TitleScreen() {
   const place = useRealWorld((s) => s.place);
   const status = useRealWorld((s) => s.status);
   const error = useRealWorld((s) => s.error);
+  const note = useRealWorld((s) => s.note);
   const loadingLabel = place ? `Loading ${place.name}…` : "Loading city…";
   // First visit (and no shared link): start by asking where to play.
   const [picking, setPicking] = useState(() => !hasChosenPlace() && !placeFromUrl());
@@ -46,7 +47,7 @@ export function TitleScreen() {
 
         {place && status === "loading" && (
           <p className="mt-4 max-w-sm text-sm text-white/60">
-            Building the streets from OpenStreetMap. The first visit to a place can take up to a minute.
+            {note ?? "Building the streets from OpenStreetMap. The first visit to a place can take up to a minute."}
           </p>
         )}
         {place && status === "error" && (
