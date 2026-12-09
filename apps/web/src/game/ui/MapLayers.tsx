@@ -7,7 +7,6 @@ import { BOUNDS, CITY, INNER, LAKE, LAKE_NAME, LAYOUT, MARKET_NAME, NOTICE_BOARD
 import { useProgress } from "../core/progress";
 import { TREE_SPOTS } from "@civic/shared";
 import { KAVYA, PLANT_ID } from "../missions/planting";
-import { ELDERS, useCrossings } from "../missions/crossings";
 import { BUS_STOPS } from "../missions/travel";
 import { BIKE_STANDS } from "../missions/bikes";
 import { useSharedWorld } from "../net/world";
@@ -183,19 +182,6 @@ function GiverMarker({ x, z, color }: { x: number; z: number; color: string }) {
   );
 }
 
-/** Crossings: residents still waiting by the lake. */
-function CrossingMarkers() {
-  const done = useProgress((s) => s.world.crossingsDone);
-  const helped = useCrossings((s) => s.helped);
-  if (done) return null;
-  return (
-    <g>
-      {ELDERS.filter((e) => !helped.includes(e.id)).map((e) => (
-        <GiverMarker key={e.id} x={e.start.x} z={e.start.z} color="#7dd3fc" />
-      ))}
-    </g>
-  );
-}
 
 /** Bus stops and cycle stands, always shown. */
 export function TransportMarkers() {
@@ -222,7 +208,6 @@ export function MissionMarkers() {
     <g>
       <TransportMarkers />
       <PlantMarkers />
-      <CrossingMarkers />
     </g>
   );
 }

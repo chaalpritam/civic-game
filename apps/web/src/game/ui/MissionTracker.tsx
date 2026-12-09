@@ -1,6 +1,6 @@
 "use client";
 
-import { CROSSING_ID, CROSSING_TITLE, ELDERS, useCrossings } from "../missions/crossings";
+import { useCrossings } from "../missions/crossings";
 import { useFootpaths } from "../missions/footpaths";
 import { TREE_SPOTS } from "@civic/shared";
 import { useProgress } from "../core/progress";
@@ -127,24 +127,26 @@ function FootpathTracker() {
 }
 
 function CrossingTracker() {
-  const status = useProgress((s) => s.missions[CROSSING_ID] ?? "available");
+  const mission = useAreaMissions((s) => s.missions.crossings);
+  const status = useProgress((s) => (mission ? (s.missions[mission.def.id] ?? "available") : "complete"));
   const helped = useCrossings((s) => s.helped.length);
-  const following = useCrossings((s) => ELDERS.find((e) => e.id === s.following)?.name ?? null);
+  const following = useCrossings((s) => mission?.elders.find((e) => e.id === s.following)?.name ?? null);
   const waiting = useCrossings((s) => s.waiting);
-  if (status !== "active") return null;
+  if (!mission || status !== "active") return null;
+  const total = mission.elders.length;
   return (
     <div className={PANEL}>
-      <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">Mission · Eri Karai</p>
-      <p className="mt-0.5 font-bold">{CROSSING_TITLE}</p>
+      <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">Mission</p>
+      <p className="mt-0.5 font-bold">{mission.def.title}</p>
       <ul className="mt-2.5 space-y-1.5">
-        <Objective done={helped === ELDERS.length} text="Help residents across the road" count={`${helped}/${ELDERS.length}`} />
+        <Objective done={helped === total} text="Help residents across the road" count={`${helped}/${total}`} />
       </ul>
       <p className="mt-2.5 text-[11px] text-white/55">
         {following
           ? waiting
             ? `${following} is waiting for you. Go back!`
             : `${following} is following you. Lead them over the zebra crossing.`
-          : "Look for residents waiting at the crossings by the lake."}
+          : "Look for residents waiting at the zebra crossings (blue on the map)."}
       </p>
     </div>
   );

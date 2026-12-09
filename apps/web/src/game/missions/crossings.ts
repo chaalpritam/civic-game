@@ -1,41 +1,32 @@
 import { create } from "zustand";
-import { SAFE_CROSSINGS, type MissionStatus } from "@civic/shared";
+import type { AreaElder, MissionStatus } from "@civic/shared";
+import { areaMissions, onAreaMissions } from "./area";
 import { useProgress } from "../core/progress";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
-import { roadUsers } from "../traffic/Traffic";
+import { roadUsers } from "../traffic/roadUsers";
 
 /**
- * Help people cross safely: elderly residents wait at the zebra crossings by
- * Eri Karai Lake, nervous of the traffic. Talk to one and they follow you,
- * slowly, across the road; traffic brakes for them as it does for you. Help
- * all three to finish. Only completion is saved.
+ * Help people cross safely: elderly residents wait at zebra crossings near
+ * where the player starts, nervous of the traffic. Talk to one and they
+ * follow you, slowly, across the road; traffic gives way to them as it does
+ * to you. Help all of them to finish. Who waits where is generated from the
+ * place's map data; only completion is saved.
  */
 
-export const CROSSING_ID = SAFE_CROSSINGS.id;
-export const CROSSING_TITLE = SAFE_CROSSINGS.title;
 const HELP_XP = 20;
 const WALK_SPEED = 1.3;
 const FOLLOW_DISTANCE = 1.4;
 const WAIT_DISTANCE = 9;
 const ARRIVE_RADIUS = 1.6;
 
-export interface Elder {
-  id: string;
-  name: string;
-  start: { x: number; z: number };
-  dest: { x: number; z: number };
-  where: string;
-  /** Saree (paati) or veshti (thatha). */
-  style: "saree" | "veshti";
-}
+export type Elder = AreaElder;
 
-/** Each waits on the lake's footpath at a zebra crossing and wants the far side. */
-export const ELDERS: readonly Elder[] = [
-  { id: "lakshmi", name: "Lakshmi Paati", start: { x: 131.6, z: 18.7 }, dest: { x: 131.6, z: 31.4 }, where: "the bus stand", style: "saree" },
-  { id: "ramaswamy", name: "Ramaswamy Thatha", start: { x: 168.6, z: -18.4 }, dest: { x: 181.4, z: -18.4 }, where: "the pharmacy", style: "veshti" },
-  { id: "kamala", name: "Kamala Paati", start: { x: 131.6, z: -18.7 }, dest: { x: 131.6, z: -31.4 }, where: "her daughter's house", style: "saree" },
-];
+export const crossingMission = () => areaMissions().crossings;
+export const crossingId = () => crossingMission()?.def.id ?? "";
+export const elders = (): readonly Elder[] => crossingMission()?.elders ?? [];
+
+const startPositions = () => Object.fromEntries(elders().map((e) => [e.id, { ...e.start }]));
 
 interface CrossingStore {
   following: string | null;
@@ -49,22 +40,30 @@ interface CrossingStore {
 export const useCrossings = create<CrossingStore>()(() => ({
   following: null,
   helped: [],
-  positions: Object.fromEntries(ELDERS.map((e) => [e.id, { ...e.start }])),
+  positions: {},
   waiting: false,
 }));
 
+// A new place brings new residents, all still waiting.
+onAreaMissions(() => {
+  for (const id of roadUsers.keys()) if (id.startsWith("elder-")) roadUsers.delete(id);
+  useCrossings.setState({ following: null, helped: [], positions: startPositions(), waiting: false });
+});
+
+const isComplete = () => crossingStatus() === "complete";
+
 export function crossingStatus(): MissionStatus {
-  return useProgress.getState().missions[CROSSING_ID] ?? "available";
+  return useProgress.getState().missions[crossingId()] ?? "available";
 }
 
 /** Helped this session, or the mission was finished in an earlier one. */
 export function isHelped(e: Elder) {
-  return useCrossings.getState().helped.includes(e.id) || useProgress.getState().world.crossingsDone;
+  return useCrossings.getState().helped.includes(e.id) || isComplete();
 }
 
 /** Where the elder is now: across the road for good once the mission is done. */
 export function elderPosition(e: Elder) {
-  return useProgress.getState().world.crossingsDone ? e.dest : useCrossings.getState().positions[e.id];
+  return isComplete() ? e.dest : (useCrossings.getState().positions[e.id] ?? e.start);
 }
 
 export function elderPrompt(e: Elder): string {
@@ -83,13 +82,14 @@ export function talkToElder(e: Elder) {
   }
   if (s.following === e.id) return;
   if (s.following) {
-    const other = ELDERS.find((o) => o.id === s.following);
+    const other = elders().find((o) => o.id === s.following);
     ui.notify(`Help ${other?.name ?? "them"} across first.`);
     return;
   }
-  if (crossingStatus() === "available") {
-    useProgress.getState().setMission(CROSSING_ID, "active");
-    ui.showBanner({ kicker: "New mission", title: CROSSING_TITLE, detail: SAFE_CROSSINGS.summary });
+  const m = crossingMission();
+  if (m && crossingStatus() === "available") {
+    useProgress.getState().setMission(m.def.id, "active");
+    ui.showBanner({ kicker: "New mission", title: m.def.title, detail: m.def.summary });
   }
   ui.openDialog({
     title: e.name,
@@ -105,8 +105,9 @@ export function talkToElder(e: Elder) {
 export function updateCrossings(dt: number) {
   const s = useCrossings.getState();
   if (!s.following) return;
-  const elder = ELDERS.find((e) => e.id === s.following)!;
-  const pos = s.positions[elder.id];
+  const elder = elders().find((e) => e.id === s.following);
+  const pos = elder && s.positions[elder.id];
+  if (!elder || !pos) return;
   const p = runtime.player.position;
   const dx = p.x - pos.x;
   const dz = p.z - pos.z;
@@ -136,15 +137,15 @@ function arrive(elder: Elder) {
   progress.addXp(HELP_XP, `Helped ${elder.name} across`);
   useGame.getState().notify(`${elder.name}: "Nandri, kanna! Safe and sound."`, "good");
 
-  if (helped.length === ELDERS.length && crossingStatus() !== "complete") {
-    progress.setMission(CROSSING_ID, "complete");
-    progress.setWorld({ crossingsDone: true });
+  const m = crossingMission();
+  if (m && helped.length === m.elders.length && crossingStatus() !== "complete") {
+    progress.setMission(m.def.id, "complete");
     progress.addStat("missionsCompleted");
-    progress.addXp(SAFE_CROSSINGS.rewardXp, CROSSING_TITLE);
+    progress.addXp(m.def.rewardXp, m.def.title);
     useGame.getState().showBanner({
       kicker: "Mission complete",
       title: "Everyone crossed safely",
-      detail: "The traffic by Eri Karai Lake waits for people now, and so do you.",
+      detail: "Everyone who was waiting is across. The neighbourhood looks out for its elders, and so do you.",
     });
   }
 }

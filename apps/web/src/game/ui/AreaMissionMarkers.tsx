@@ -4,6 +4,7 @@ import { useProgress } from "../core/progress";
 import { useAreaMissions } from "../missions/area";
 import { useCleanup } from "../missions/cleanup";
 import { useFootpaths } from "../missions/footpaths";
+import { useCrossings } from "../missions/crossings";
 
 /** Map markers for the missions of the place being played. World x/z map to SVG x/y. */
 
@@ -61,12 +62,30 @@ function FootpathMarkers() {
   );
 }
 
+/** Crossings: residents still waiting to cross. */
+function CrossingMarkers() {
+  const mission = useAreaMissions((s) => s.missions.crossings);
+  const done = useProgress((s) => (mission ? s.missions[mission.def.id] === "complete" : true));
+  const helped = useCrossings((s) => s.helped);
+  if (!mission || done) return null;
+  return (
+    <g>
+      {mission.elders
+        .filter((e) => !helped.includes(e.id))
+        .map((e) => (
+          <GiverMarker key={e.id} x={e.start.x} z={e.start.z} color="#7dd3fc" />
+        ))}
+    </g>
+  );
+}
+
 /** Every mission in this place. */
 export function AreaMissionMarkers() {
   return (
     <g>
       <CleanupMarkers />
       <FootpathMarkers />
+      <CrossingMarkers />
     </g>
   );
 }
