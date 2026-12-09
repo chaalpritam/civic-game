@@ -5,12 +5,12 @@ import { CapsuleCollider, RigidBody } from "@react-three/rapier";
 import { useInteractable } from "../core/interactions";
 import { useProgress } from "../core/progress";
 import { useGame } from "../core/store";
-import { CLEANUP_ID, LITTER, MEENA, cleanupStatus, startCleanup, useCleanup } from "../missions/cleanup";
+import { cleanupMission, cleanupStatus, litter, startCleanup, useCleanup } from "../missions/cleanup";
+import { useAreaMissions } from "../missions/area";
 import { CharacterModel, type AnimState, type Outfit } from "../player/CharacterModel";
 import { Beacon, Diamond } from "../world/Markers";
-import { CITY } from "../world/layout";
+import { activeWorld } from "../world/active";
 
-const BASE = CITY.curb;
 const OUTFIT: Outfit = {
   top: "#2e7d32",
   bottom: "#000",
@@ -28,13 +28,14 @@ const TITLE = "Meena · Residents' welfare volunteer";
 function talk() {
   const ui = useGame.getState();
   const status = cleanupStatus();
+  const street = cleanupMission()?.street ?? "the street";
   if (status === "available") {
     ui.openDialog({
       title: TITLE,
       body: [
-        "Vanakkam! Bharathi Street is a mess again: bottles, packets, peels, all of it.",
+        `Vanakkam! ${street} is a mess again: bottles, packets, peels, all of it.`,
         "Can you help? Pick up the litter along the street and sort it at the bins: green for wet waste, blue for dry.",
-        "You can carry four things at a time. There's a second pair of bins further west.",
+        "You can carry four things at a time. There's a second pair of bins further along.",
       ],
     });
     startCleanup();
@@ -43,7 +44,7 @@ function talk() {
     ui.openDialog({
       title: TITLE,
       body: [
-        `${sorted} of ${LITTER.length} sorted so far. Keep going!`,
+        `${sorted} of ${litter().length} sorted so far. Keep going!`,
         carried.length
           ? "Wet waste is anything that rots: food, peels, leaves, coconut shells. Everything else goes in dry."
           : "Look along both footpaths, and the gutters too.",
@@ -57,18 +58,24 @@ function talk() {
   }
 }
 
-/** The volunteer who gives the Bharathi Street clean-up mission. */
+/** The volunteer who gives a place's street clean-up, by the first sorting station. */
 export function Meena() {
-  const status = useProgress((s) => s.missions[CLEANUP_ID] ?? "available");
+  const mission = useAreaMissions((s) => s.missions.cleanup);
+  return mission ? <MeenaAt host={mission.host} id={mission.def.id} /> : null;
+}
+
+function MeenaAt({ host, id }: { host: { x: number; z: number; rot: number }; id: string }) {
+  const status = useProgress((s) => s.missions[id] ?? "available");
+  const base = activeWorld().groundY(host.x, host.z);
   const item = useMemo(
-    () => ({ id: "meena", x: MEENA.x, y: BASE + 1, z: MEENA.z, radius: 2.4, label: "Talk to Meena", onInteract: talk }),
-    [],
+    () => ({ id: "meena", x: host.x, y: base + 1, z: host.z, radius: 2.4, label: "Talk to Meena", onInteract: talk }),
+    [host, base],
   );
   useInteractable(item);
 
   return (
-    <group position={[MEENA.x, BASE, MEENA.z]}>
-      <group rotation-y={MEENA.rot}>
+    <group position={[host.x, base, host.z]}>
+      <group rotation-y={host.rot}>
         <CharacterModel anim={() => IDLE} outfit={OUTFIT} />
       </group>
       {status === "available" && (

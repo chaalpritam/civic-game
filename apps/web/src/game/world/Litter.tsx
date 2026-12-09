@@ -4,15 +4,14 @@ import { useMemo } from "react";
 import { useInteractable } from "../core/interactions";
 import { useProgress } from "../core/progress";
 import {
-  CLEANUP_ID,
-  LITTER,
   LITTER_TYPES,
   pickUp,
   useCleanup,
   type LitterDef,
   type LitterType,
 } from "../missions/cleanup";
-import { groundY } from "./layout";
+import { activeWorld } from "./active";
+import { useAreaMissions } from "../missions/area";
 import { Diamond } from "./Markers";
 
 /** Small low-poly litter models. Each sits on the ground at its origin. */
@@ -94,7 +93,7 @@ function LitterModel({ type }: { type: LitterType }) {
 }
 
 function LitterPiece({ item, active }: { item: LitterDef; active: boolean }) {
-  const y = groundY(item.x, item.z);
+  const y = activeWorld().groundY(item.x, item.z);
   const interactable = useMemo(
     () => ({
       id: `litter-${item.id}`,
@@ -120,13 +119,16 @@ function LitterPiece({ item, active }: { item: LitterDef; active: boolean }) {
   );
 }
 
-/** Litter along Bharathi Street; pieces disappear once collected. */
+/** Litter along the clean-up street; pieces disappear once collected, and for good once it is clean. */
 export function Litter() {
+  const mission = useAreaMissions((s) => s.missions.cleanup);
   const collected = useCleanup((s) => s.collected);
-  const active = useProgress((s) => s.missions[CLEANUP_ID] === "active");
+  const status = useProgress((s) => (mission ? s.missions[mission.def.id] : undefined));
+  if (!mission || status === "complete") return null;
+  const active = status === "active";
   return (
     <>
-      {LITTER.filter((l) => !collected.includes(l.id)).map((l) => (
+      {mission.litter.filter((l) => !collected.includes(l.id)).map((l) => (
         <LitterPiece key={l.id} item={l} active={active} />
       ))}
     </>

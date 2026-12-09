@@ -1,0 +1,52 @@
+"use client";
+
+import { useProgress } from "../core/progress";
+import { useAreaMissions } from "../missions/area";
+import { useCleanup } from "../missions/cleanup";
+
+/** Map markers for the missions of the place being played. World x/z map to SVG x/y. */
+
+/** Someone with a mission to give: a "!" in their colour. */
+export function GiverMarker({ x, z, color }: { x: number; z: number; color: string }) {
+  return (
+    <g transform={`translate(${x} ${z})`}>
+      <circle r={4.5} fill={color} stroke="#000" strokeWidth={0.7} />
+      <text y={1.8} fontSize={5.4} fontWeight={900} textAnchor="middle" fill="#000">
+        !
+      </text>
+    </g>
+  );
+}
+
+/** Clean-up: Meena while on offer, then the sorting stations and the litter still lying around. */
+function CleanupMarkers() {
+  const mission = useAreaMissions((s) => s.missions.cleanup);
+  const status = useProgress((s) => (mission ? (s.missions[mission.def.id] ?? "available") : "complete"));
+  const collected = useCleanup((s) => s.collected);
+  if (!mission || status === "complete") return null;
+  if (status === "available") return <GiverMarker x={mission.host.x} z={mission.host.z} color="#fbbf24" />;
+  return (
+    <g>
+      {mission.stations.map((st) => (
+        <g key={st.id}>
+          <rect x={st.wet.x - 1.5} y={st.wet.z - 1.5} width={3} height={3} rx={0.6} fill="#2f9e44" stroke="#fff" strokeWidth={0.5} />
+          <rect x={st.dry.x - 1.5} y={st.dry.z - 1.5} width={3} height={3} rx={0.6} fill="#1c7ed6" stroke="#fff" strokeWidth={0.5} />
+        </g>
+      ))}
+      {mission.litter
+        .filter((l) => !collected.includes(l.id))
+        .map((l) => (
+          <circle key={l.id} cx={l.x} cy={l.z} r={1.5} fill="#fbbf24" stroke="#000" strokeWidth={0.4} />
+        ))}
+    </g>
+  );
+}
+
+/** Every mission in this place. */
+export function AreaMissionMarkers() {
+  return (
+    <g>
+      <CleanupMarkers />
+    </g>
+  );
+}

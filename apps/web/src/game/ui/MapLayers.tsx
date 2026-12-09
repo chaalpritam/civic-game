@@ -5,7 +5,6 @@ import { useNet } from "../net/store";
 import { sampleRemote, type RemoteView } from "../net/remotes";
 import { BOUNDS, CITY, INNER, LAKE, LAKE_NAME, LAYOUT, MARKET_NAME, NOTICE_BOARD, PARK_NAME, TEMPLE_NAME } from "../world/layout";
 import { useProgress } from "../core/progress";
-import { CLEANUP_ID, LITTER, MEENA, STATIONS, useCleanup } from "../missions/cleanup";
 import { TREE_SPOTS } from "@civic/shared";
 import { KAVYA, PLANT_ID } from "../missions/planting";
 import { FOOTPATH_ID, OBSTRUCTIONS, SELVI, useFootpaths } from "../missions/footpaths";
@@ -91,35 +90,6 @@ export function NoticeMarker() {
 }
 
 /** Clean-up objectives: the giver while available, then stations and remaining litter. */
-function CleanupMarkers() {
-  const status = useProgress((s) => s.missions[CLEANUP_ID] ?? "available");
-  const collected = useCleanup((s) => s.collected);
-  if (status === "complete") return null;
-  if (status === "available") {
-    return (
-      <g transform={`translate(${MEENA.x} ${MEENA.z})`}>
-        <circle r={3} fill="#fbbf24" stroke="#000" strokeWidth={0.5} />
-        <text y={1.2} fontSize={3.6} fontWeight={900} textAnchor="middle" fill="#000">
-          !
-        </text>
-      </g>
-    );
-  }
-  return (
-    <g>
-      {STATIONS.map((st) => (
-        <g key={st.id}>
-          <rect x={st.wet.x - 1} y={st.wet.z - 1} width={2} height={2} rx={0.4} fill="#2f9e44" stroke="#fff" strokeWidth={0.35} />
-          <rect x={st.dry.x - 1} y={st.dry.z - 1} width={2} height={2} rx={0.4} fill="#1c7ed6" stroke="#fff" strokeWidth={0.35} />
-        </g>
-      ))}
-      {LITTER.filter((l) => !collected.includes(l.id)).map((l) => (
-        <circle key={l.id} cx={l.x} cy={l.z} r={1} fill="#fbbf24" stroke="#000" strokeWidth={0.3} />
-      ))}
-    </g>
-  );
-}
-
 /** The player. Position and heading are set every frame by the owner through the ref. */
 export const PlayerArrow = forwardRef<SVGGElement>(function PlayerArrow(_, ref) {
   return (
@@ -267,7 +237,6 @@ export function MissionMarkers() {
   return (
     <g>
       <TransportMarkers />
-      <CleanupMarkers />
       <PlantMarkers />
       <FootpathMarkers />
       <CrossingMarkers />

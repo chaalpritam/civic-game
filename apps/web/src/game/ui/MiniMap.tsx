@@ -12,6 +12,7 @@ import {
   arrowTransform,
 } from "./MapLayers";
 import { RealMapLayer } from "./RealMapLayer";
+import { AreaMissionMarkers } from "./AreaMissionMarkers";
 import { useRealWorld } from "../real/store";
 
 /** Metres of the city shown across the mini-map. */
@@ -48,7 +49,10 @@ export function MiniMap() {
     <div className="absolute right-6 bottom-12 h-40 w-40 overflow-hidden rounded-full border-2 border-white/25 bg-[#22252a] shadow-xl">
       <svg ref={svg} className="h-full w-full">
         {real ? (
-          <RealMapLayer labels={false} />
+          <>
+            <RealMapLayer labels={false} />
+            <AreaMissionMarkers />
+          </>
         ) : (
           <>
             <CityLayer labels={false} />

@@ -7,7 +7,8 @@ import { useProgress } from "../core/progress";
 import { PLANT_ID, PLANT_TITLE, usePlanting } from "../missions/planting";
 import { useNet } from "../net/store";
 import { sharedProgress, useSharedWorld } from "../net/world";
-import { CARRY_LIMIT, CLEANUP_ID, CLEANUP_TITLE, LITTER, LITTER_TYPES, litterById, useCleanup } from "../missions/cleanup";
+import { CARRY_LIMIT, LITTER_TYPES, litterById, useCleanup } from "../missions/cleanup";
+import { useAreaMissions } from "../missions/area";
 
 function Objective({ done, text, count }: { done: boolean; text: string; count?: string }) {
   return (
@@ -22,26 +23,28 @@ function Objective({ done, text, count }: { done: boolean; text: string; count?:
 const PANEL = "w-72 rounded-xl bg-black/45 p-4 text-sm backdrop-blur-sm drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]";
 
 function CleanupTracker() {
-  const status = useProgress((s) => s.missions[CLEANUP_ID] ?? "available");
+  const mission = useAreaMissions((s) => s.missions.cleanup);
+  const status = useProgress((s) => (mission ? (s.missions[mission.def.id] ?? "available") : "complete"));
   const collected = useCleanup((s) => s.collected.length);
   const sorted = useCleanup((s) => s.sorted);
   const carried = useCleanup((s) => s.carried);
 
-  if (status === "complete") return null;
+  if (!mission || status === "complete") return null;
+  const total = mission.litter.length;
 
   return (
     <div className={PANEL}>
       <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">
         {status === "available" ? "New mission" : "Mission"}
       </p>
-      <p className="mt-0.5 font-bold">{CLEANUP_TITLE}</p>
+      <p className="mt-0.5 font-bold">{mission.def.title}</p>
       <ul className="mt-2.5 space-y-1.5">
         {status === "available" ? (
-          <Objective done={false} text="Talk to Meena by the park" />
+          <Objective done={false} text={`Talk to Meena on ${mission.street}`} />
         ) : (
           <>
-            <Objective done={collected === LITTER.length} text="Pick up litter" count={`${collected}/${LITTER.length}`} />
-            <Objective done={sorted === LITTER.length} text="Sort it into the right bins" count={`${sorted}/${LITTER.length}`} />
+            <Objective done={collected === total} text="Pick up litter" count={`${collected}/${total}`} />
+            <Objective done={sorted === total} text="Sort it into the right bins" count={`${sorted}/${total}`} />
           </>
         )}
       </ul>

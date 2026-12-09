@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_IDS, parseProgress, type ProgressSnapshot } from "@civic/shared";
-import { useCleanup } from "../missions/cleanup";
+import { cleanupId, useCleanup } from "../missions/cleanup";
 import { useProgress } from "./progress";
 
 /** Snapshot the saveable game state, and restore it. */
@@ -37,7 +37,9 @@ export function applyProgress(s: ProgressSnapshot) {
       achievements: s.achievements,
       appearance: s.appearance,
     });
-    useCleanup.setState({ ...s.cleanup });
+    // A clean-up saved on another street doesn't apply to this place's.
+    const here = cleanupId();
+    useCleanup.setState(here && s.cleanup.mission !== here ? { mission: here, collected: [], carried: [], sorted: 0, mistakes: 0 } : { ...s.cleanup });
   } finally {
     applying = false;
   }

@@ -12,7 +12,6 @@ import { Temple } from "./world/Temple";
 import { NoticeBoard } from "./world/NoticeBoard";
 import { FocusMarker } from "./world/FocusMarker";
 import { Litter } from "./world/Litter";
-import { StreetGrime } from "./world/StreetGrime";
 import { SortingStations } from "./world/SortingStations";
 import { CleanStreet } from "./world/CleanStreet";
 import { Player } from "./player/Player";
@@ -76,7 +75,6 @@ function StoryCity() {
       <FestivalLights />
       <Temple />
       <NoticeBoard />
-      <StreetGrime />
       <SortingStations />
       <CleanStreet />
       <Litter />

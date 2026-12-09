@@ -15,6 +15,7 @@ import {
 } from "./MapLayers";
 import { NeighbourhoodPanel } from "./NeighbourhoodPanel";
 import { RealMapLayer } from "./RealMapLayer";
+import { AreaMissionMarkers } from "./AreaMissionMarkers";
 import { useRealWorld } from "../real/store";
 
 const PAD = 6;
@@ -68,7 +69,10 @@ export function MapOverlay() {
           className="max-h-[70vh] w-full min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#22252a] shadow-2xl"
         >
           {real ? (
-            <RealMapLayer />
+            <>
+              <RealMapLayer />
+              <AreaMissionMarkers />
+            </>
           ) : (
             <>
               <CityLayer />
