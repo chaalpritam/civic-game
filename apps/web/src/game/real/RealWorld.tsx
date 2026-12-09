@@ -7,6 +7,8 @@ import { NO_MISSIONS, setAreaMissions } from "../missions/area";
 import { Litter } from "../world/Litter";
 import { SortingStations } from "../world/SortingStations";
 import { Meena } from "../npc/Meena";
+import { Obstructions } from "../world/Obstructions";
+import { Selvi } from "../npc/Selvi";
 import { useGame } from "../core/store";
 import { Player } from "../player/Player";
 import { setActiveWorld, STORY_WORLD } from "../world/active";
@@ -60,6 +62,8 @@ export function RealWorld() {
       <Litter />
       <SortingStations />
       <Meena />
+      <Obstructions />
+      <Selvi />
       <Player />
     </>
   );

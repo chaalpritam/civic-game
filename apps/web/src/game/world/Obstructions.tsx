@@ -5,18 +5,16 @@ import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useInteractable } from "../core/interactions";
 import { useProgress } from "../core/progress";
 import {
-  FOOTPATH_ID,
-  OBSTRUCTIONS,
   clearObstruction,
   obstructionLabel,
   useFootpaths,
   type Obstruction,
   type ObstructionKind,
 } from "../missions/footpaths";
-import { CITY } from "./layout";
+import { activeWorld } from "./active";
+import { useAreaMissions } from "../missions/area";
 import { Diamond } from "./Markers";
 
-const BASE = CITY.curb;
 
 function Model({ kind }: { kind: ObstructionKind }) {
   switch (kind) {
@@ -99,13 +97,14 @@ function Model({ kind }: { kind: ObstructionKind }) {
 }
 
 function Item({ o, active }: { o: Obstruction; active: boolean }) {
+  const base = activeWorld().groundY(o.x, o.z);
   const item = useMemo(
-    () => ({ id: `obstruction-${o.id}`, x: o.x, y: BASE + 0.5, z: o.z, radius: 1.9, label: obstructionLabel(o), onInteract: () => clearObstruction(o.id) }),
-    [o],
+    () => ({ id: `obstruction-${o.id}`, x: o.x, y: base + 0.5, z: o.z, radius: 1.9, label: obstructionLabel(o), onInteract: () => clearObstruction(o.id) }),
+    [o, base],
   );
   useInteractable(item, active);
   return (
-    <group position={[o.x, BASE, o.z]}>
+    <group position={[o.x, base, o.z]}>
       <group rotation-y={o.rot}>
         <Model kind={o.kind} />
       </group>
@@ -117,15 +116,15 @@ function Item({ o, active }: { o: Obstruction; active: boolean }) {
   );
 }
 
-/** What blocks the market's footpaths until the player clears it. */
+/** What blocks the street's footpaths until the player clears it. */
 export function Obstructions() {
-  const status = useProgress((s) => s.missions[FOOTPATH_ID] ?? "available");
-  const done = useProgress((s) => s.world.footpathsClear);
+  const mission = useAreaMissions((s) => s.missions.footpaths);
+  const status = useProgress((s) => (mission ? (s.missions[mission.def.id] ?? "available") : "complete"));
   const cleared = useFootpaths((s) => s.cleared);
-  if (done) return null;
+  if (!mission || status === "complete") return null;
   return (
     <>
-      {OBSTRUCTIONS.filter((o) => !cleared.includes(o.id)).map((o) => (
+      {mission.obstructions.filter((o) => !cleared.includes(o.id)).map((o) => (
         <Item key={o.id} o={o} active={status === "active"} />
       ))}
     </>

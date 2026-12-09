@@ -1,7 +1,7 @@
 "use client";
 
 import { CROSSING_ID, CROSSING_TITLE, ELDERS, useCrossings } from "../missions/crossings";
-import { FOOTPATH_ID, FOOTPATH_TITLE, OBSTRUCTIONS, useFootpaths } from "../missions/footpaths";
+import { useFootpaths } from "../missions/footpaths";
 import { TREE_SPOTS } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { PLANT_ID, PLANT_TITLE, usePlanting } from "../missions/planting";
@@ -110,15 +110,17 @@ function PlantTracker() {
 }
 
 function FootpathTracker() {
-  const status = useProgress((s) => s.missions[FOOTPATH_ID] ?? "available");
+  const mission = useAreaMissions((s) => s.missions.footpaths);
+  const status = useProgress((s) => (mission ? (s.missions[mission.def.id] ?? "available") : "complete"));
   const cleared = useFootpaths((s) => s.cleared.length);
-  if (status !== "active") return null;
+  if (!mission || status !== "active") return null;
+  const total = mission.obstructions.length;
   return (
     <div className={PANEL}>
-      <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">Mission · Eri Karai</p>
-      <p className="mt-0.5 font-bold">{FOOTPATH_TITLE}</p>
+      <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300 uppercase">Mission</p>
+      <p className="mt-0.5 font-bold">{mission.def.title}</p>
       <ul className="mt-2.5 space-y-1.5">
-        <Objective done={cleared === OBSTRUCTIONS.length} text="Clear the market footpaths" count={`${cleared}/${OBSTRUCTIONS.length}`} />
+        <Objective done={cleared === total} text={`Clear the footpaths on ${mission.street}`} count={`${cleared}/${total}`} />
       </ul>
     </div>
   );

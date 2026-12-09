@@ -7,7 +7,6 @@ import { BOUNDS, CITY, INNER, LAKE, LAKE_NAME, LAYOUT, MARKET_NAME, NOTICE_BOARD
 import { useProgress } from "../core/progress";
 import { TREE_SPOTS } from "@civic/shared";
 import { KAVYA, PLANT_ID } from "../missions/planting";
-import { FOOTPATH_ID, OBSTRUCTIONS, SELVI, useFootpaths } from "../missions/footpaths";
 import { ELDERS, useCrossings } from "../missions/crossings";
 import { BUS_STOPS } from "../missions/travel";
 import { BIKE_STANDS } from "../missions/bikes";
@@ -184,21 +183,6 @@ function GiverMarker({ x, z, color }: { x: number; z: number; color: string }) {
   );
 }
 
-/** Footpaths: Selvi while on offer, then whatever still blocks the paths. */
-function FootpathMarkers() {
-  const status = useProgress((s) => s.missions[FOOTPATH_ID] ?? "available");
-  const cleared = useFootpaths((s) => s.cleared);
-  if (status === "complete") return null;
-  if (status === "available") return <GiverMarker x={SELVI.x} z={SELVI.z} color="#f472b6" />;
-  return (
-    <g>
-      {OBSTRUCTIONS.filter((o) => !cleared.includes(o.id)).map((o) => (
-        <rect key={o.id} x={o.x - 1.2} y={o.z - 1.2} width={2.4} height={2.4} fill="#f472b6" stroke="#000" strokeWidth={0.4} />
-      ))}
-    </g>
-  );
-}
-
 /** Crossings: residents still waiting by the lake. */
 function CrossingMarkers() {
   const done = useProgress((s) => s.world.crossingsDone);
@@ -238,7 +222,6 @@ export function MissionMarkers() {
     <g>
       <TransportMarkers />
       <PlantMarkers />
-      <FootpathMarkers />
       <CrossingMarkers />
     </g>
   );

@@ -5,12 +5,12 @@ import { CapsuleCollider, CuboidCollider, RigidBody } from "@react-three/rapier"
 import { useInteractable } from "../core/interactions";
 import { useProgress } from "../core/progress";
 import { useGame } from "../core/store";
-import { FOOTPATH_ID, OBSTRUCTIONS, SELVI, footpathStatus, startFootpaths, useFootpaths } from "../missions/footpaths";
+import { footpathMission, footpathStatus, obstructions, startFootpaths, useFootpaths } from "../missions/footpaths";
+import { useAreaMissions } from "../missions/area";
 import { CharacterModel, type AnimState, type Outfit } from "../player/CharacterModel";
 import { Beacon, Diamond } from "../world/Markers";
-import { CITY } from "../world/layout";
+import { activeWorld } from "../world/active";
 
-const BASE = CITY.curb;
 const OUTFIT: Outfit = {
   top: "#d81b60",
   bottom: "#000",
@@ -29,35 +29,42 @@ const TITLE = "Selvi · Flower seller";
 function talk() {
   const ui = useGame.getState();
   const status = footpathStatus();
+  const street = footpathMission()?.street ?? "this street";
   if (status === "available") {
     ui.openDialog({
       title: TITLE,
       body: [
         "Vanakkam! Jasmine, marigold, a garland for the temple?",
-        "Look at these footpaths. Crates, rubble, scooters parked anyhow. Old people are walking on the road with the buses!",
-        `There are ${OBSTRUCTIONS.length} things blocking the paths around the market. Will you help clear them? Walk up to each one and press E.`,
+        `Look at the footpaths on ${street}. Crates, rubble, scooters parked anyhow. Old people are walking on the road with the buses!`,
+        `There are ${obstructions().length} things blocking them. Will you help clear them? Walk up to each one and press E.`,
       ],
     });
     startFootpaths();
   } else if (status === "active") {
-    const left = OBSTRUCTIONS.length - useFootpaths.getState().cleared.length;
-    ui.openDialog({ title: TITLE, body: [`${left} more to go. Check all four sides of the market.`] });
+    const left = obstructions().length - useFootpaths.getState().cleared.length;
+    ui.openDialog({ title: TITLE, body: [`${left} more to go. Check both sides of ${street}.`] });
   } else {
     ui.openDialog({ title: TITLE, body: ["See how people walk on the footpath now? Take a jasmine string, my treat."] });
   }
 }
 
-/** Runs a flower stall on the market's west footpath and gives the footpath mission. */
+/** Runs a flower stall on the footpath of the street to clear, and gives the footpath mission. */
 export function Selvi() {
-  const status = useProgress((s) => s.missions[FOOTPATH_ID] ?? "available");
+  const mission = useAreaMissions((s) => s.missions.footpaths);
+  return mission ? <SelviAt host={mission.host} id={mission.def.id} /> : null;
+}
+
+function SelviAt({ host, id }: { host: { x: number; z: number; rot: number }; id: string }) {
+  const status = useProgress((s) => s.missions[id] ?? "available");
+  const base = activeWorld().groundY(host.x, host.z);
   const item = useMemo(
-    () => ({ id: "selvi", x: SELVI.x, y: BASE + 1, z: SELVI.z, radius: 2.4, label: "Talk to Selvi", onInteract: talk }),
-    [],
+    () => ({ id: "selvi", x: host.x, y: base + 1, z: host.z, radius: 2.4, label: "Talk to Selvi", onInteract: talk }),
+    [host, base],
   );
   useInteractable(item);
   return (
-    <group position={[SELVI.x, BASE, SELVI.z]}>
-      <group rotation-y={SELVI.rot}>
+    <group position={[host.x, base, host.z]} rotation-y={host.rot}>
+      <group>
         <CharacterModel anim={() => IDLE} outfit={OUTFIT} />
       </group>
       {/* Flower basket on a stool */}

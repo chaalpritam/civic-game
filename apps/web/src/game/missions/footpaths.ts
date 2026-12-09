@@ -1,29 +1,25 @@
 import { create } from "zustand";
-import { CLEAR_FOOTPATHS, type MissionStatus } from "@civic/shared";
+import type { AreaObstruction, MissionStatus, ObstructionKindId } from "@civic/shared";
+import { areaMissions, onAreaMissions } from "./area";
 import { useProgress } from "../core/progress";
 import { useGame } from "../core/store";
 
 /**
- * Clear the footpaths: Eri Karai Market's footpaths are blocked by crates,
- * rubble and parked two-wheelers, pushing people onto the road. Selvi, who
- * runs a flower stall, asks the player to clear them. A solo mission; only
+ * Clear the footpaths: a real street's footpaths are blocked by crates,
+ * rubble, parked scooters and handcarts, pushing people onto the road. Selvi,
+ * who runs a flower stall there, asks the player to clear them. The street and
+ * what blocks it are generated from the place's map data. A solo mission; only
  * its completion is saved (cleared items come back if you leave halfway).
  */
 
-export const FOOTPATH_ID = CLEAR_FOOTPATHS.id;
-export const FOOTPATH_TITLE = CLEAR_FOOTPATHS.title;
 const ITEM_XP = 8;
 
-export type ObstructionKind = "crates" | "rubble" | "scooter" | "cart";
+export type ObstructionKind = ObstructionKindId;
+export type Obstruction = AreaObstruction;
 
-export interface Obstruction {
-  id: string;
-  kind: ObstructionKind;
-  x: number;
-  z: number;
-  /** Rotation about y. */
-  rot: number;
-}
+export const footpathMission = () => areaMissions().footpaths;
+export const footpathId = () => footpathMission()?.def.id ?? "";
+export const obstructions = (): readonly Obstruction[] => footpathMission()?.obstructions ?? [];
 
 const LABEL: Record<ObstructionKind, string> = {
   crates: "Stack the crates back at the stall",
@@ -33,33 +29,21 @@ const LABEL: Record<ObstructionKind, string> = {
 };
 export const obstructionLabel = (o: Obstruction) => LABEL[o.kind];
 
-/** On the market block's footpaths (block centre 100, 0; footpath centres ±18.5 from it). */
-export const OBSTRUCTIONS: readonly Obstruction[] = [
-  { id: "o1", kind: "crates", x: 88, z: 18.5, rot: 0.2 },
-  { id: "o2", kind: "scooter", x: 96.5, z: 18.6, rot: Math.PI / 2 },
-  { id: "o3", kind: "rubble", x: 103.5, z: 18.4, rot: 0 },
-  { id: "o4", kind: "cart", x: 86, z: -18.5, rot: Math.PI / 2 },
-  { id: "o5", kind: "crates", x: 97, z: -18.4, rot: -0.3 },
-  { id: "o6", kind: "scooter", x: 112, z: -18.6, rot: -Math.PI / 2 },
-  { id: "o7", kind: "rubble", x: 81.5, z: -5, rot: 0.8 },
-  { id: "o8", kind: "crates", x: 81.6, z: 4, rot: 1.1 },
-  { id: "o9", kind: "cart", x: 118.5, z: -9, rot: 0 },
-  { id: "o10", kind: "scooter", x: 118.4, z: 6, rot: Math.PI },
-];
-
-/** Selvi's flower stall, on the market's west footpath. */
-export const SELVI = { x: 82.2, z: 12.5, rot: -Math.PI / 2 };
-
 export const useFootpaths = create<{ cleared: string[] }>()(() => ({ cleared: [] }));
 
+// Another place, another street: nothing cleared there yet.
+onAreaMissions(() => useFootpaths.setState({ cleared: [] }));
+
 export function footpathStatus(): MissionStatus {
-  return useProgress.getState().missions[FOOTPATH_ID] ?? "available";
+  return useProgress.getState().missions[footpathId()] ?? "available";
 }
 
 export function startFootpaths() {
-  useProgress.getState().setMission(FOOTPATH_ID, "active");
+  const m = footpathMission();
+  if (!m) return;
+  useProgress.getState().setMission(m.def.id, "active");
   useFootpaths.setState({ cleared: [] });
-  useGame.getState().showBanner({ kicker: "New mission", title: FOOTPATH_TITLE, detail: CLEAR_FOOTPATHS.summary });
+  useGame.getState().showBanner({ kicker: "New mission", title: m.def.title, detail: m.def.summary });
 }
 
 export function clearObstruction(id: string) {
@@ -72,15 +56,15 @@ export function clearObstruction(id: string) {
   progress.addStat("obstructionsCleared");
   progress.addXp(ITEM_XP, "Cleared a footpath");
 
-  if (next.length === OBSTRUCTIONS.length) {
-    progress.setMission(FOOTPATH_ID, "complete");
-    progress.setWorld({ footpathsClear: true });
+  const m = footpathMission();
+  if (m && next.length === m.obstructions.length) {
+    progress.setMission(m.def.id, "complete");
     progress.addStat("missionsCompleted");
-    progress.addXp(CLEAR_FOOTPATHS.rewardXp, FOOTPATH_TITLE);
+    progress.addXp(m.def.rewardXp, m.def.title);
     useGame.getState().showBanner({
       kicker: "Mission complete",
       title: "The footpaths are clear",
-      detail: "People can walk around Eri Karai Market without stepping into traffic.",
+      detail: `People can walk along ${m.street} without stepping into traffic.`,
     });
   }
 }

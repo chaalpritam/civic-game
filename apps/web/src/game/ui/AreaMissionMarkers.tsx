@@ -3,6 +3,7 @@
 import { useProgress } from "../core/progress";
 import { useAreaMissions } from "../missions/area";
 import { useCleanup } from "../missions/cleanup";
+import { useFootpaths } from "../missions/footpaths";
 
 /** Map markers for the missions of the place being played. World x/z map to SVG x/y. */
 
@@ -42,11 +43,30 @@ function CleanupMarkers() {
   );
 }
 
+/** Footpaths: Selvi while on offer, then whatever still blocks the paths. */
+function FootpathMarkers() {
+  const mission = useAreaMissions((s) => s.missions.footpaths);
+  const status = useProgress((s) => (mission ? (s.missions[mission.def.id] ?? "available") : "complete"));
+  const cleared = useFootpaths((s) => s.cleared);
+  if (!mission || status === "complete") return null;
+  if (status === "available") return <GiverMarker x={mission.host.x} z={mission.host.z} color="#f472b6" />;
+  return (
+    <g>
+      {mission.obstructions
+        .filter((o) => !cleared.includes(o.id))
+        .map((o) => (
+          <rect key={o.id} x={o.x - 1.6} y={o.z - 1.6} width={3.2} height={3.2} fill="#f472b6" stroke="#000" strokeWidth={0.5} />
+        ))}
+    </g>
+  );
+}
+
 /** Every mission in this place. */
 export function AreaMissionMarkers() {
   return (
     <g>
       <CleanupMarkers />
+      <FootpathMarkers />
     </g>
   );
 }
