@@ -122,7 +122,7 @@ export function PlacePicker({ onClose, onChosen }: { onClose: () => void; onChos
               autoComplete="off"
               className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base placeholder:text-white/35 focus:border-amber-300 focus:outline-none"
             />
-            <SearchResults search={search} onPick={(r) => choose(placeAt(r, r.name, r.detail || r.name, "search"))} />
+            <SearchResults search={search} onPick={(r) => choose(placeAt(r, r.name, r.detail.split(",")[0]?.trim() || r.name, "search"))} />
           </section>
 
           <section>
