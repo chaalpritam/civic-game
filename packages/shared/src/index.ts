@@ -16,3 +16,4 @@ export * from "./cities";
 export * from "./fill";
 export * from "./placesearch";
 export * from "./areaquery";
+export * from "./areamissions";
