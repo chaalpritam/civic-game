@@ -1,6 +1,7 @@
 import type {
   CommunityStats,
   MapAreaData,
+  PlaceSearchResponse,
   TileId,
   Profile,
   ProgressResponse,
@@ -37,4 +38,6 @@ export const api = {
   city: () => request<CommunityStats>("/city"),
   /** A real-world map area. The first visit to an area can take most of a minute. */
   mapArea: (t: TileId) => request<MapAreaData>(`/map/areas/${t.z}/${t.x}/${t.y}`),
+  /** Places matching a typed name. Only the typed text is sent. */
+  searchPlaces: (q: string, signal?: AbortSignal) => request<PlaceSearchResponse>(`/places/search?q=${encodeURIComponent(q)}`, { signal }),
 };
