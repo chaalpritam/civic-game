@@ -2,15 +2,11 @@
 
 import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import type { MapAreaData, MapRoad, Point } from "@civic/shared";
+import { FOOTPATH_WIDTH as FOOTPATH, isDriven as driven, type MapAreaData, type MapRoad, type Point } from "@civic/shared";
 import { asphaltTexture, grassTexture, paverTexture } from "../world/textures";
 import { polygonGeometry, ribbonGeometry } from "./geometry";
 
-/** Footpath on each side of a driven road, matching the filler buildings' setback. */
-export const FOOTPATH = 2.4;
 const GROUND = "#cbbd9f";
-
-const driven = (r: MapRoad) => r.kind === "major" || r.kind === "street" || r.kind === "service";
 
 const AREA_COLOURS: Record<string, string> = {
   park: "#ffffff",

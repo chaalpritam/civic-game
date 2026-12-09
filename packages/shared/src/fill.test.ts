@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fillStreets, pointInRing } from "./fill";
+import { pointInRing } from "./areaquery";
+import { fillStreets } from "./fill";
 import type { MapAreaData, MapBuilding } from "./mapdata";
 
 const area = (over: Partial<MapAreaData> = {}): MapAreaData => ({

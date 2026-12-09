@@ -1,3 +1,4 @@
+import { FOOTPATH_WIDTH, pointInRing, seededRandom, walker } from "./areaquery";
 import type { MapAreaData, MapBuilding, Point } from "./mapdata";
 
 /**
@@ -10,19 +11,7 @@ import type { MapAreaData, MapBuilding, Point } from "./mapdata";
  */
 
 const CELL = 1.5;
-const FOOTPATH = 2.4;
 const GAP = 1;
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 class Grid {
   readonly cols: number;
@@ -69,16 +58,6 @@ function distToSegment(x: number, z: number, a: Point, b: Point) {
   return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
 }
 
-export function pointInRing(x: number, z: number, ring: Point[]) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, zi] = ring[i];
-    const [xj, zj] = ring[j];
-    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
 function bbox(points: Point[], pad = 0) {
   let minX = Infinity;
   let minZ = Infinity;
@@ -116,11 +95,11 @@ function markLine(grid: Grid, points: Point[], half: number) {
 export function fillStreets(area: MapAreaData): MapBuilding[] {
   const [w, h] = area.size;
   const grid = new Grid(w, h);
-  const rand = rng(area.tile.x * 73856093 ^ area.tile.y * 19349663);
+  const rand = seededRandom(area.tile.x * 73856093 ^ area.tile.y * 19349663);
 
   for (const r of area.roads) {
     const driven = r.kind === "major" || r.kind === "street" || r.kind === "service";
-    markLine(grid, r.points, r.width / 2 + (driven ? FOOTPATH : 0.6));
+    markLine(grid, r.points, r.width / 2 + (driven ? FOOTPATH_WIDTH : 0.6));
   }
   for (const b of area.buildings) markPolygon(grid, b.footprint, GAP);
   for (const a of area.areas) if (a.rings[0]) markPolygon(grid, a.rings[0], 0.5);
@@ -133,7 +112,7 @@ export function fillStreets(area: MapAreaData): MapBuilding[] {
     const major = road.kind === "major";
     const along = walker(road.points);
     for (const side of [1, -1]) {
-      const setback = road.width / 2 + FOOTPATH + 0.4;
+      const setback = road.width / 2 + FOOTPATH_WIDTH + 0.4;
       let s = 2;
       while (s < along.length - 6) {
         const front = 7 + rand() * 9;
@@ -170,25 +149,6 @@ export function fillStreets(area: MapAreaData): MapBuilding[] {
     }
   }
   return out;
-}
-
-/** Points and directions by distance along a polyline. */
-function walker(points: Point[]) {
-  const cum = [0];
-  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
-  return {
-    length: cum[cum.length - 1],
-    /** [x, z, ux, uz] at distance d. */
-    at(d: number): [number, number, number, number] {
-      let i = 1;
-      while (i < cum.length - 1 && cum[i] < d) i++;
-      const [x0, z0] = points[i - 1];
-      const [x1, z1] = points[i];
-      const len = cum[i] - cum[i - 1] || 1;
-      const t = Math.max(0, Math.min(1, (d - cum[i - 1]) / len));
-      return [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, (x1 - x0) / len, (z1 - z0) / len];
-    },
-  };
 }
 
 /** True when every sample point across the lot is unclaimed. */

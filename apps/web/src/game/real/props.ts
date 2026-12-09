@@ -1,6 +1,15 @@
-import { pointInRing, type MapAreaData, type MapBuilding, type MapRoad, type Point } from "@civic/shared";
-import { nearestRoad } from "./world";
-import { FOOTPATH } from "./RealStreets";
+import {
+  FOOTPATH_WIDTH as FOOTPATH,
+  buildingLookup,
+  isDriven as driven,
+  nearestRoad,
+  pointInRing,
+  seededRandom,
+  type MapAreaData,
+  type MapBuilding,
+  type MapRoad,
+  type Point,
+} from "@civic/shared";
 
 /** Where a real place's trees and street furniture go, worked out once per area. */
 
@@ -13,44 +22,15 @@ export interface Placed {
   t: number;
 }
 
-const driven = (r: MapRoad) => r.kind === "major" || r.kind === "street" || r.kind === "service";
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function bboxOf(ring: Point[]) {
   let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const [x, z] of ring) [minX, minZ, maxX, maxZ] = [Math.min(minX, x), Math.min(minZ, z), Math.max(maxX, x), Math.max(maxZ, z)];
   return { minX, minZ, maxX, maxZ };
 }
 
-/** A quick "is this inside any building?" test, bucketed so it stays cheap. */
-function buildingIndex(buildings: MapBuilding[]) {
-  const CELL = 40;
-  const grid = new Map<string, MapBuilding[]>();
-  for (const b of buildings) {
-    const bb = bboxOf(b.footprint);
-    for (let cx = Math.floor(bb.minX / CELL); cx <= Math.floor(bb.maxX / CELL); cx++) {
-      for (let cz = Math.floor(bb.minZ / CELL); cz <= Math.floor(bb.maxZ / CELL); cz++) {
-        const k = `${cx},${cz}`;
-        grid.set(k, [...(grid.get(k) ?? []), b]);
-      }
-    }
-  }
-  return (x: number, z: number) => (grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some((b) => pointInRing(x, z, b.footprint));
-}
-
 export function placeProps(area: MapAreaData, buildings: MapBuilding[]) {
-  const rand = rng(area.tile.x * 2654435761 + area.tile.y);
-  const inBuilding = buildingIndex(buildings);
+  const rand = seededRandom(area.tile.x * 2654435761 + area.tile.y);
+  const inBuilding = buildingLookup(buildings);
   const roads = area.roads.filter(driven);
   const allRoads = area.roads;
   const [w, h] = area.size;

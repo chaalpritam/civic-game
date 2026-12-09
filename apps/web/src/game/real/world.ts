@@ -1,4 +1,4 @@
-import { pointInRing, projection, tileCorner, type MapAreaData, type MapRoad, type Point } from "@civic/shared";
+import { nearestRoad, pointInRing, projection, tileCorner, type MapAreaData } from "@civic/shared";
 import type { ActiveWorld } from "../world/active";
 import type { RealPlace } from "./place";
 
@@ -6,28 +6,6 @@ import type { RealPlace } from "./place";
 const SPAWN_LIFT = 1.2;
 /** A road name is used when the player is within this many metres of it. */
 const NAME_RANGE = 22;
-
-function nearestOnSegment(x: number, z: number, a: Point, b: Point): [number, number, number] {
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  const len2 = dx * dx + dz * dz;
-  const t = len2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len2)) : 0;
-  const px = a[0] + dx * t;
-  const pz = a[1] + dz * t;
-  return [px, pz, Math.hypot(x - px, z - pz)];
-}
-
-/** The closest point on any of `roads` to (x, z), and its distance. */
-export function nearestRoad(roads: MapRoad[], x: number, z: number) {
-  let best: { road: MapRoad; x: number; z: number; d: number } | null = null;
-  for (const road of roads) {
-    for (let i = 0; i < road.points.length - 1; i++) {
-      const [px, pz, d] = nearestOnSegment(x, z, road.points[i], road.points[i + 1]);
-      if (!best || d < best.d) best = { road, x: px, z: pz, d };
-    }
-  }
-  return best;
-}
 
 /** Where a place's lat/lon falls in its area, in metres from the area's corner. */
 export function placeInArea(place: RealPlace): [number, number] {
