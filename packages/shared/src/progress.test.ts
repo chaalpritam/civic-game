@@ -18,7 +18,7 @@ test("clamps numbers and drops unknown values", () => {
     xp: -50,
     missions: { "clean-bharathi": "complete", "made-up": "complete", other: 3 },
     world: { bharathiClean: "yes" },
-    stats: { litterSorted: 3.7, distanceWalked: Infinity, placesVisited: ["Bharathi Street", "Mars"] },
+    stats: { litterSorted: 3.7, distanceWalked: Infinity, placesVisited: ["Bharathi Street", "  Hensman Road ", 7, "", "x".repeat(200)] },
     achievements: ["first-pickup", "hacked"],
     extra: "ignored",
   }, ["first-pickup"])!;
@@ -27,7 +27,7 @@ test("clamps numbers and drops unknown values", () => {
   assert.equal(p.world.bharathiClean, false);
   assert.equal(p.stats.litterSorted, 3);
   assert.equal(p.stats.distanceWalked, 0);
-  assert.deepEqual(p.stats.placesVisited, ["Bharathi Street"]);
+  assert.deepEqual(p.stats.placesVisited, ["Bharathi Street", "Hensman Road"]);
   assert.deepEqual(p.achievements, ["first-pickup"]);
   assert.equal("extra" in p, false);
 });
@@ -49,4 +49,16 @@ test("multiplayer stats default to zero for older saves and are clamped", () => 
   const bad = parseProgress({ schema: 1, stats: { saplingsPlanted: -4, challengeContributions: 2.9 } })!;
   assert.equal(bad.stats.saplingsPlanted, 0);
   assert.equal(bad.stats.challengeContributions, 2);
+});
+
+test("keeps generated missions for real places and drops unknown ones", () => {
+  const p = parseProgress({
+    schema: 1,
+    missions: { "47374-30373-clean": "complete", "47374-30373-cross": "active", "clean-bharathi": "complete", "made-up": "complete", "1-2-hack": "complete" },
+    stats: { areasVisited: ["47374-30373", "32745-21791", "../etc"] },
+    cleanup: { mission: "47374-30373-clean", collected: ["l1"] },
+  })!;
+  assert.deepEqual(Object.keys(p.missions).sort(), ["47374-30373-clean", "47374-30373-cross", "clean-bharathi"]);
+  assert.deepEqual(p.stats.areasVisited, ["47374-30373", "32745-21791"]);
+  assert.equal(p.cleanup.mission, "47374-30373-clean");
 });

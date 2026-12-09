@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import {
-  ALL_PLACES,
   emptyProgress,
   levelForXp,
   type MissionStatus,
@@ -18,7 +17,7 @@ import { useGame } from "./store";
 
 export type { MissionStatus, WorldState } from "@civic/shared";
 
-type CountStat = Exclude<keyof PlayerStats, "placesVisited">;
+type CountStat = Exclude<keyof PlayerStats, "placesVisited" | "areasVisited">;
 
 interface ProgressStore {
   xp: number;
@@ -34,6 +33,8 @@ interface ProgressStore {
   addStat: (stat: CountStat, amount?: number) => void;
   /** Record a named place as visited (for the explorer achievement). */
   visit: (place: string) => void;
+  /** Record a real map area as played in, by "<tile x>-<tile y>". */
+  visitArea: (area: string) => void;
 }
 
 const initial = emptyProgress();
@@ -62,7 +63,12 @@ export const useProgress = create<ProgressStore>()((set, get) => ({
   addStat: (stat, amount = 1) => set((s) => ({ stats: { ...s.stats, [stat]: s.stats[stat] + amount } })),
   visit: (place) => {
     const { stats } = get();
-    if (!ALL_PLACES.includes(place) || stats.placesVisited.includes(place)) return;
+    if (!place || stats.placesVisited.includes(place)) return;
     set({ stats: { ...stats, placesVisited: [...stats.placesVisited, place] } });
+  },
+  visitArea: (area) => {
+    const { stats } = get();
+    if (stats.areasVisited.includes(area)) return;
+    set({ stats: { ...stats, areasVisited: [...stats.areasVisited, area] } });
   },
 }));

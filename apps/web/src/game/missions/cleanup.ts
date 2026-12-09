@@ -75,6 +75,8 @@ export const MEENA = { x: 8.6, z: 17.6, rot: 0 };
 export const HEAP = { x: -5, z: 20.9 };
 
 interface CleanupStore {
+  /** The clean-up mission this progress belongs to. */
+  mission: string;
   /** Litter ids picked up (carried or already sorted). */
   collected: string[];
   /** Litter ids in hand, oldest first: the first one is dropped next. */
@@ -84,6 +86,7 @@ interface CleanupStore {
 }
 
 export const useCleanup = create<CleanupStore>()(() => ({
+  mission: "",
   collected: [],
   carried: [],
   sorted: 0,

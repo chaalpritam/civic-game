@@ -1,5 +1,4 @@
 import { CLEAN_BHARATHI } from "./missions";
-import { ERI_PLACES, PLACES } from "./places";
 import { levelForXp } from "./progression";
 import type { ProgressSnapshot } from "./progress";
 
@@ -10,6 +9,10 @@ export interface AchievementDef {
   xp: number;
   earned: (p: ProgressSnapshot) => boolean;
 }
+
+/** True if any mission of this kind ("clean", "clear", "cross") has been completed, in any place. */
+const completedAny = (p: ProgressSnapshot, kind: string) =>
+  Object.entries(p.missions).some(([id, status]) => id.endsWith(`-${kind}`) && status === "complete");
 
 /** Achievements are pure functions of the saved progress, so client and server agree on them. */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
@@ -30,9 +33,9 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: "street-cleaner",
     title: "Street Cleaner",
-    description: "Complete Clean up Bharathi Street.",
+    description: "Clean up a street and sort all its litter.",
     xp: 25,
-    earned: (p) => p.missions[CLEAN_BHARATHI.id] === "complete",
+    earned: (p) => completedAny(p, "clean") || p.missions[CLEAN_BHARATHI.id] === "complete",
   },
   {
     id: "spotless",
@@ -44,9 +47,9 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: "explorer",
     title: "Know Your Neighbourhood",
-    description: "Visit every street in Thiru Nagar, the park and the temple.",
+    description: "Visit 10 different streets and places.",
     xp: 50,
-    earned: (p) => PLACES.every((place) => p.stats.placesVisited.includes(place)),
+    earned: (p) => p.stats.placesVisited.length >= 10,
   },
   {
     id: "on-foot",
@@ -93,23 +96,23 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: "clear-path",
     title: "Clear Path",
-    description: "Clear the footpaths around Eri Karai Market.",
+    description: "Clear a street's footpaths so people can walk on them.",
     xp: 25,
-    earned: (p) => p.world.footpathsClear,
+    earned: (p) => completedAny(p, "clear") || p.world.footpathsClear,
   },
   {
     id: "crossing-guardian",
     title: "Crossing Guardian",
-    description: "Help every elderly resident across the road by the lake.",
+    description: "Help every elderly resident in a place across the road.",
     xp: 50,
-    earned: (p) => p.world.crossingsDone,
+    earned: (p) => completedAny(p, "cross") || p.world.crossingsDone,
   },
   {
     id: "two-neighbourhoods",
     title: "Two Neighbourhoods",
-    description: "Visit every street and landmark in Eri Karai as well as Thiru Nagar.",
+    description: "Play in two different places.",
     xp: 50,
-    earned: (p) => [...PLACES, ...ERI_PLACES].every((place) => p.stats.placesVisited.includes(place)),
+    earned: (p) => p.stats.areasVisited.length >= 2,
   },
 ];
 

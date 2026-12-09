@@ -15,7 +15,7 @@ export function captureProgress(): ProgressSnapshot {
     stats: p.stats,
     achievements: p.achievements,
     appearance: p.appearance,
-    cleanup: { collected: c.collected, carried: c.carried, sorted: c.sorted, mistakes: c.mistakes },
+    cleanup: { mission: c.mission, collected: c.collected, carried: c.carried, sorted: c.sorted, mistakes: c.mistakes },
   };
 }
 

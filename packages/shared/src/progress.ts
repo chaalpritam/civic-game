@@ -1,4 +1,5 @@
 import { MISSIONS, type MissionStatus } from "./missions";
+import { AREA_MISSION_ID } from "./areamissions";
 import { ERI_PLACES, PLACES } from "./places";
 import { DEFAULT_APPEARANCE, parseAppearance, type Appearance } from "./appearance";
 
@@ -28,7 +29,10 @@ export interface PlayerStats {
   perfectMissions: number;
   /** Metres walked or run. */
   distanceWalked: number;
+  /** Names of streets and places visited, real or story. */
   placesVisited: string[];
+  /** Real map areas played in, as "<tile x>-<tile y>". */
+  areasVisited: string[];
   /** Saplings this player helped plant in the shared park. */
   saplingsPlanted: number;
   /** Of those, how many were planted together with another player. */
@@ -45,6 +49,8 @@ export interface PlayerStats {
 
 /** In-progress state of the clean-up mission, so a reload resumes it. */
 export interface CleanupState {
+  /** The clean-up mission this belongs to: progress on another street starts afresh. */
+  mission: string;
   collected: string[];
   carried: string[];
   sorted: number;
@@ -76,6 +82,7 @@ export function emptyProgress(): ProgressSnapshot {
       perfectMissions: 0,
       distanceWalked: 0,
       placesVisited: [],
+      areasVisited: [],
       saplingsPlanted: 0,
       coopPlantings: 0,
       challengeContributions: 0,
@@ -84,7 +91,7 @@ export function emptyProgress(): ProgressSnapshot {
       peopleHelpedAcross: 0,
     },
     achievements: [],
-    cleanup: { collected: [], carried: [], sorted: 0, mistakes: 0 },
+    cleanup: { mission: "", collected: [], carried: [], sorted: 0, mistakes: 0 },
     appearance: { ...DEFAULT_APPEARANCE },
   };
 }
@@ -94,6 +101,14 @@ const MAX_COUNT = 1_000_000;
 const MAX_DISTANCE = 100_000_000;
 const ITEM_ID = /^[a-z0-9-]{1,32}$/;
 const STATUSES: readonly MissionStatus[] = ["available", "active", "complete"];
+const AREA_ID = /^\d{1,7}-\d{1,7}$/;
+/** Missions and places saved at most: plenty for years of play, small enough to store. */
+const MAX_MISSIONS = 600;
+const MAX_NAMES = 400;
+const MAX_NAME_LENGTH = 80;
+
+/** A known story mission, or a generated one for a real area. */
+export const isMissionId = (id: string) => MISSIONS.some((m) => m.id === id) || AREA_MISSION_ID.test(id);
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -112,6 +127,19 @@ function idList(v: unknown, allowed?: readonly string[], max = 64): string[] {
   return [...out];
 }
 
+/** Place names: trimmed, non-empty, printable, capped in length and number. */
+function nameList(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out = new Set<string>();
+  for (const item of v) {
+    if (typeof item !== "string") continue;
+    const name = item.trim();
+    if (name && name.length <= MAX_NAME_LENGTH && !/[\u0000-\u001f\u007f]/.test(name)) out.add(name);
+    if (out.size >= MAX_NAMES) break;
+  }
+  return [...out];
+}
+
 /**
  * Validate untrusted input into a well-formed snapshot. Unknown fields are
  * dropped, numbers clamped, ids filtered. Returns null if it is not a
@@ -123,9 +151,9 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
 
   const missions: Record<string, MissionStatus> = {};
   if (isObject(input.missions)) {
-    for (const m of MISSIONS) {
-      const status = input.missions[m.id];
-      if (typeof status === "string" && (STATUSES as readonly string[]).includes(status)) missions[m.id] = status as MissionStatus;
+    for (const [id, status] of Object.entries(input.missions)) {
+      if (Object.keys(missions).length >= MAX_MISSIONS) break;
+      if (isMissionId(id) && typeof status === "string" && (STATUSES as readonly string[]).includes(status)) missions[id] = status as MissionStatus;
     }
   }
 
@@ -150,7 +178,8 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
       missionsCompleted: count(stats.missionsCompleted),
       perfectMissions: count(stats.perfectMissions),
       distanceWalked: count(stats.distanceWalked, MAX_DISTANCE),
-      placesVisited: idList(stats.placesVisited, ALL_PLACES),
+      placesVisited: nameList(stats.placesVisited),
+      areasVisited: idList(stats.areasVisited, undefined, MAX_NAMES).filter((id) => AREA_ID.test(id)),
       saplingsPlanted: count(stats.saplingsPlanted),
       coopPlantings: count(stats.coopPlantings),
       challengeContributions: count(stats.challengeContributions),
@@ -160,6 +189,7 @@ export function parseProgress(input: unknown, knownAchievements: readonly string
     },
     achievements: idList(input.achievements, knownAchievements),
     cleanup: {
+      mission: typeof cleanup.mission === "string" && isMissionId(cleanup.mission) ? cleanup.mission : "",
       collected,
       // You can only carry what you have collected.
       carried: idList(cleanup.carried).filter((id) => collected.includes(id)).slice(0, 4),
