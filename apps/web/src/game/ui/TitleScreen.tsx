@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useGame } from "../core/store";
 import { NEIGHBOURHOOD } from "../world/layout";
 import { ControlsList } from "./Key";
 import { resumeGame } from "./useInput";
 import { useRealWorld } from "../real/store";
+import { hasChosenPlace, placeFromUrl } from "../real/place";
+import { PlacePicker } from "./PlacePicker";
 
 export function TitleScreen() {
   const ready = useGame((s) => s.ready);
@@ -14,6 +17,8 @@ export function TitleScreen() {
   const status = useRealWorld((s) => s.status);
   const error = useRealWorld((s) => s.error);
   const loadingLabel = place ? `Loading ${place.name}…` : "Loading city…";
+  // First visit (and no shared link): start by asking where to play.
+  const [picking, setPicking] = useState(() => !hasChosenPlace() && !placeFromUrl());
   return (
     <div className="absolute inset-0 flex items-end bg-gradient-to-r from-black/80 via-black/45 to-transparent sm:items-center">
       <div className="w-full max-w-xl px-8 pb-12 sm:px-16 sm:pb-0">
@@ -30,6 +35,14 @@ export function TitleScreen() {
           {ready ? "Play" : loadingLabel}
           {ready && <span className="transition group-hover:translate-x-1">→</span>}
         </button>
+
+        <p className="mt-4 text-sm text-white/75">
+          Playing in <span className="font-semibold text-white">{place ? `${place.name}, ${place.city}` : `${NEIGHBOURHOOD} (story)`}</span>
+          {" · "}
+          <button type="button" onClick={() => setPicking(true)} className="font-semibold text-amber-300 underline-offset-4 hover:underline">
+            Change place
+          </button>
+        </p>
 
         {place && status === "loading" && (
           <p className="mt-4 max-w-sm text-sm text-white/60">
@@ -66,6 +79,7 @@ export function TitleScreen() {
         </div>
         <p className="mt-8 text-xs text-white/40">Desktop browser with keyboard and mouse recommended.</p>
       </div>
+      {picking && <PlacePicker onClose={() => setPicking(false)} />}
     </div>
   );
 }

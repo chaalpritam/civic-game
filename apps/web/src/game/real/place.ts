@@ -63,6 +63,11 @@ export function savePlace(place: RealPlace | null) {
   }
 }
 
+/** True once a place has been chosen on this device (the story city counts). */
+export function hasChosenPlace(): boolean {
+  return typeof window !== "undefined" && localStorage.getItem(SAVED) !== null;
+}
+
 /** Where the game opens: a shared link first, then the last place chosen here; otherwise the story city. */
 export function initialPlace(): RealPlace | null {
   return placeFromUrl() ?? savedPlace();
