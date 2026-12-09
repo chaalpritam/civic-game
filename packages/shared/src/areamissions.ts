@@ -72,6 +72,8 @@ const LITTER_COUNT = 12;
 const OBSTRUCTION_COUNT = 8;
 const ELDER_COUNT = 3;
 const EDGE = 5;
+/** How far along the street from Selvi's stall the obstructions lie: within sight of her. */
+const FOOTPATH_STRETCH = 150;
 
 const ELDER_NAMES: { name: string; style: AreaElder["style"] }[] = [
   { name: "Lakshmi Paati", style: "saree" },
@@ -199,16 +201,22 @@ export function generateAreaMissions(area: MapAreaData, buildings: readonly MapB
     const street = roadName(road);
     const off = road.width / 2 + FOOTPATH_WIDTH / 2;
     let host: Spot | null = null;
+    let hostAt = 0;
     for (let s = 4; s < len * 0.4 && !host; s += 3) {
       const a = footing(road, s);
       const p = beside(a, 1, road.width / 2 + FOOTPATH_WIDTH - 0.4);
-      if (free(p.x, p.z)) host = { ...p, rot: facingRoad(a, 1) };
+      if (free(p.x, p.z)) {
+        host = { ...p, rot: facingRoad(a, 1) };
+        hostAt = s;
+      }
     }
     if (!host) return null;
+    const from = Math.max(2, hostAt - 20);
+    const to = Math.min(len - 2, hostAt + FOOTPATH_STRETCH);
 
     const obstructions: AreaObstruction[] = [];
     for (let tries = 0; obstructions.length < OBSTRUCTION_COUNT && tries < 200; tries++) {
-      const a = footing(road, len * (0.1 + 0.8 * rand()));
+      const a = footing(road, from + (to - from) * rand());
       const side = rand() < 0.5 ? 1 : -1;
       const p = beside(a, side, off);
       if (!free(p.x, p.z) || Math.hypot(p.x - host.x, p.z - host.z) < 4) continue;

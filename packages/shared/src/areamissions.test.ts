@@ -40,6 +40,10 @@ test("keeps litter on the street and obstructions on its footpaths", () => {
   }
   const fixtures = [m.cleanup!.host, ...m.cleanup!.stations.flatMap((s) => [s.wet, s.dry, s.sign])];
   for (const l of m.cleanup!.litter) for (const f of fixtures) assert.ok(Math.hypot(l.x - f.x, l.z - f.z) >= 3.5, "litter clear of bins and Meena");
+  for (const o of m.footpaths!.obstructions) {
+    const h = m.footpaths!.host;
+    assert.ok(Math.hypot(o.x - h.x, o.z - h.z) <= 160, "obstructions within sight of Selvi");
+  }
   for (const o of m.footpaths!.obstructions) assert.ok(Math.abs(Math.abs(o.x - 150) - (5 + FOOTPATH_WIDTH / 2)) < 0.01);
 });
 
