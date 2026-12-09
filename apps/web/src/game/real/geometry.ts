@@ -111,17 +111,20 @@ const FLOOR = 3.2;
 /** Chennai's pastel walls, picked per building so a street has variety. */
 export const WALL_COLOURS = ["#e8d8b8", "#f1c6a8", "#cfe0d3", "#e7c7c9", "#d6dbe9", "#f3e3a6", "#e0cdb6", "#c9d8e4", "#f0d2b0", "#dcd2c4"];
 
+/**
+ * A mapped building:colour, if three understands it. Mappers write CSS names
+ * ("white", "Off white", "light_grey") and hex; anything else (setStyle would
+ * only warn) falls back to the palette.
+ */
+function mappedColour(colour: string): Color | null {
+  const s = colour.trim().toLowerCase();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(s)) return new Color(s);
+  const name = s.replace(/[\s_-]+/g, "").replace("grey", "gray");
+  return name in Color.NAMES ? new Color(name) : null;
+}
+
 export function wallColour(b: MapBuilding): Color {
-  if (b.colour) {
-    const c = new Color();
-    try {
-      c.setStyle(b.colour);
-      return c;
-    } catch {
-      // Unrecognised colour name: fall through to the palette.
-    }
-  }
-  return new Color(WALL_COLOURS[Math.abs(b.id) % WALL_COLOURS.length]);
+  return (b.colour && mappedColour(b.colour)) || new Color(WALL_COLOURS[Math.abs(b.id) % WALL_COLOURS.length]);
 }
 
 /**
