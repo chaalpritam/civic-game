@@ -171,6 +171,9 @@ export function generateAreaMissions(area: MapAreaData, buildings: readonly MapB
       const onRoadEdge = off < road.width / 2;
       if (!inside(p.x, p.z) || inBuilding(p.x, p.z) || (!onRoadEdge && !free(p.x, p.z))) continue;
       if (litter.some((l) => Math.hypot(l.x - p.x, l.z - p.z) < 3)) continue;
+      // Clear of the bins, sign and Meena, so their prompts never compete with a piece of litter.
+      const fixtures = [host!, ...stations.flatMap((st) => [st.wet, st.dry, st.sign])];
+      if (fixtures.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 3.5)) continue;
       const type = LITTER_TYPE_IDS[litter.length % LITTER_TYPE_IDS.length];
       litter.push({ id: `l${litter.length + 1}`, type, x: round(p.x), z: round(p.z), rot: round(rand() * Math.PI * 2) });
     }

@@ -38,6 +38,8 @@ test("keeps litter on the street and obstructions on its footpaths", () => {
     const off = Math.abs(l.z - 100);
     assert.ok(off >= 2.5 && off <= 3 + FOOTPATH_WIDTH, `litter ${off} m from the centre line`);
   }
+  const fixtures = [m.cleanup!.host, ...m.cleanup!.stations.flatMap((s) => [s.wet, s.dry, s.sign])];
+  for (const l of m.cleanup!.litter) for (const f of fixtures) assert.ok(Math.hypot(l.x - f.x, l.z - f.z) >= 3.5, "litter clear of bins and Meena");
   for (const o of m.footpaths!.obstructions) assert.ok(Math.abs(Math.abs(o.x - 150) - (5 + FOOTPATH_WIDTH / 2)) < 0.01);
 });
 
