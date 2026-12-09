@@ -40,7 +40,7 @@ function useSearch(query: string): Search {
 }
 
 /** Where to play: the player's own location, a searched place, one of the cities, or the story city. */
-export function PlacePicker({ onClose }: { onClose: () => void }) {
+export function PlacePicker({ onClose, onChosen }: { onClose: () => void; onChosen?: () => void }) {
   const current = useRealWorld((s) => s.place);
   const [query, setQuery] = useState("");
   const search = useSearch(query);
@@ -60,6 +60,7 @@ export function PlacePicker({ onClose }: { onClose: () => void }) {
   const choose = (place: RealPlace | null) => {
     useRealWorld.getState().choose(place);
     onClose();
+    onChosen?.();
   };
 
   const useMyLocation = () => {
@@ -153,7 +154,7 @@ export function PlacePicker({ onClose }: { onClose: () => void }) {
         </div>
 
         <p className="border-t border-white/10 px-6 py-3 text-xs text-white/45">
-          Real places are built from OpenStreetMap ({ATTRIBUTION}). The first visit to a new place can take up to a minute.
+          Real places are built from map data {ATTRIBUTION}. The first visit to a new place can take up to a minute.
         </p>
       </div>
     </div>

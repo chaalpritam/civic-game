@@ -5,6 +5,7 @@ import { useGame } from "../core/store";
 import { ControlsList } from "./Key";
 import { ProfilePanel } from "./ProfilePanel";
 import { Wardrobe } from "./Wardrobe";
+import { PlacePicker } from "./PlacePicker";
 import { resumeGame } from "./useInput";
 
 type Tab = "profile" | "character" | "settings" | "controls";
@@ -13,6 +14,7 @@ export function PauseMenu() {
   const [tab, setTab] = useState<Tab>("profile");
   const settings = useGame((s) => s.settings);
   const update = useGame((s) => s.updateSettings);
+  const [picking, setPicking] = useState(false);
 
   return (
     // The character tab keeps the world clear so you can see your character change.
@@ -39,6 +41,7 @@ export function PauseMenu() {
           <MenuButton active={tab === "controls"} onClick={() => setTab("controls")}>
             Controls
           </MenuButton>
+          <MenuButton onClick={() => setPicking(true)}>Change place</MenuButton>
         </nav>
 
         <section className="min-h-64 text-white">
@@ -72,6 +75,8 @@ export function PauseMenu() {
         </section>
         <p className="text-xs text-white/40">If Resume does nothing, wait a second and try again: the browser briefly blocks re-locking the mouse after Esc.</p>
       </div>
+      {/* After choosing, the title screen shows the new place loading and Play starts there. */}
+      {picking && <PlacePicker onClose={() => setPicking(false)} onChosen={() => useGame.getState().setMode("title")} />}
     </div>
   );
 }
