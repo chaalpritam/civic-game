@@ -34,6 +34,7 @@ import { BikeStands } from "./world/BikeStands";
 import { RealWorld } from "./real/RealWorld";
 import { useRealWorld } from "./real/store";
 import { placeKey } from "./real/place";
+import { setActiveWorld, STORY_WORLD } from "./world/active";
 
 function ReadySignal() {
   useEffect(() => {
@@ -57,6 +58,9 @@ export function Scene() {
 
 /** The hand-built Thiru Nagar and Eri Karai, with their missions and people. */
 function StoryCity() {
+  // Set while rendering, before the player mounts, so it spawns here rather
+  // than where a real place it replaced had put it.
+  setActiveWorld(STORY_WORLD);
   return (
     <>
       <Streets />
