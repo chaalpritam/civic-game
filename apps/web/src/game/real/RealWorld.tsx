@@ -10,6 +10,7 @@ import { Meena } from "../npc/Meena";
 import { Obstructions } from "../world/Obstructions";
 import { Selvi } from "../npc/Selvi";
 import { Elders } from "../npc/Elders";
+import { FocusMarker } from "../world/FocusMarker";
 import { useGame } from "../core/store";
 import { Player } from "../player/Player";
 import { setActiveWorld } from "../world/active";
@@ -65,6 +66,7 @@ export function RealWorld() {
       <Obstructions />
       <Selvi />
       <Elders />
+      <FocusMarker />
       <Player />
     </>
   );
