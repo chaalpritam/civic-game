@@ -1,4 +1,3 @@
-import { CLEAN_BHARATHI } from "./missions";
 import { levelForXp } from "./progression";
 import type { ProgressSnapshot } from "./progress";
 
@@ -35,7 +34,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     title: "Street Cleaner",
     description: "Clean up a street and sort all its litter.",
     xp: 25,
-    earned: (p) => completedAny(p, "clean") || p.missions[CLEAN_BHARATHI.id] === "complete",
+    earned: (p) => completedAny(p, "clean") || p.missions["clean-bharathi"] === "complete",
   },
   {
     id: "spotless",

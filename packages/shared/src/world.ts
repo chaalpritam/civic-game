@@ -1,25 +1,7 @@
 /**
- * The shared neighbourhood: what every player sees and changes together.
- * Positions are world metres (x east, z south), matching the web layout.
+ * What every player in an area sees and changes together: planting (see
+ * areaplanting for where the beds are) and the community challenge.
  */
-
-export interface TreeSpot {
-  id: string;
-  x: number;
-  z: number;
-}
-
-/** Empty beds in Thiru Nagar Park waiting for saplings (clear of paths, stage and playground). */
-export const TREE_SPOTS: readonly TreeSpot[] = [
-  { id: "t1", x: -4, z: 3.8 },
-  { id: "t2", x: -9, z: 3.4 },
-  { id: "t3", x: -14, z: 3 },
-  { id: "t4", x: -4.5, z: 13.5 },
-  { id: "t5", x: -9.5, z: 14.2 },
-  { id: "t6", x: 4.5, z: -5 },
-  { id: "t7", x: 13.5, z: -13.5 },
-  { id: "t8", x: 9, z: -15 },
-];
 
 export const PLANTING = {
   /** Seconds for one player to plant a sapling. */
@@ -31,10 +13,6 @@ export const PLANTING = {
   /** Seconds for a sapling to grow into a full tree. */
   growSeconds: 300,
 } as const;
-
-export function treeSpotById(id: string): TreeSpot | undefined {
-  return TREE_SPOTS.find((s) => s.id === id);
-}
 
 /** Planting progress gained per second with `planters` people working together. */
 export function plantingRate(planters: number): number {
@@ -57,16 +35,6 @@ export interface ChallengeDef {
   /** Shown when the goal is reached. */
   reward: string;
 }
-
-/** The current community challenge: everyone's correctly sorted waste counts. */
-export const COMMUNITY_CHALLENGE: ChallengeDef = {
-  id: "swachh-thiru-nagar-1",
-  title: "Swachh Thiru Nagar",
-  description: "Sort 36 pieces of waste together, across every player.",
-  goal: 36,
-  perPlayerCap: 12,
-  reward: "Festival lights go up across the neighbourhood.",
-};
 
 /**
  * Each area's community challenge: everyone's correctly sorted waste in that

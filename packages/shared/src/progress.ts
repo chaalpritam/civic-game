@@ -1,10 +1,8 @@
-import { MISSIONS, type MissionStatus } from "./missions";
+import { LEGACY_MISSION_IDS, type MissionStatus } from "./missions";
 import { AREA_MISSION_ID } from "./areamissions";
-import { ERI_PLACES, PLACES } from "./places";
 import { DEFAULT_APPEARANCE, parseAppearance, type Appearance } from "./appearance";
 
 /** Every named place in the city (Thiru Nagar's and Eri Karai's). */
-export const ALL_PLACES: readonly string[] = [...PLACES, ...ERI_PLACES];
 
 /**
  * The saved state of one player. The same shape is stored in localStorage for
@@ -108,7 +106,7 @@ const MAX_NAMES = 400;
 const MAX_NAME_LENGTH = 80;
 
 /** A known story mission, or a generated one for a real area. */
-export const isMissionId = (id: string) => MISSIONS.some((m) => m.id === id) || AREA_MISSION_ID.test(id);
+export const isMissionId = (id: string) => LEGACY_MISSION_IDS.includes(id) || AREA_MISSION_ID.test(id);
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 

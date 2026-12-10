@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pendingAchievements } from "./achievements";
-import { PLACES } from "./places";
 import { emptyProgress } from "./progress";
 
 test("a new player has no pending achievements", () => {
@@ -16,10 +15,11 @@ test("awards each achievement once", () => {
   assert.deepEqual(pendingAchievements(p), []);
 });
 
-test("explorer needs every place", () => {
+test("explorer needs ten streets and places", () => {
   const p = emptyProgress();
-  p.stats.placesVisited = PLACES.slice(1);
+  const places = Array.from({ length: 10 }, (_, i) => `Street ${i + 1}`);
+  p.stats.placesVisited = places.slice(1);
   assert.equal(pendingAchievements(p).some((a) => a.id === "explorer"), false);
-  p.stats.placesVisited = [...PLACES];
+  p.stats.placesVisited = places;
   assert.equal(pendingAchievements(p).some((a) => a.id === "explorer"), true);
 });
