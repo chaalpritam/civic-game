@@ -1,4 +1,4 @@
-import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
 
 /**
  * Procedural textures drawn on canvases, so the prototype ships with no image
@@ -95,71 +95,11 @@ export function grassTexture() {
 }
 
 /** Red and white "kavi" stripes painted on temple compound walls. */
-export function templeStripeTexture() {
-  return canvasTexture("kavi", 64, 16, (g) => {
-    g.fillStyle = "#f6f1e6";
-    g.fillRect(0, 0, 64, 16);
-    g.fillStyle = "#b5352b";
-    g.fillRect(0, 0, 32, 16);
-  });
-}
-
-export function noticeBoardTexture() {
-  return canvasTexture("notice", 512, 300, (g) => {
-    g.fillStyle = "#1f4d3a";
-    g.fillRect(0, 0, 512, 300);
-    g.strokeStyle = "#c79a52";
-    g.lineWidth = 14;
-    g.strokeRect(7, 7, 498, 286);
-    g.fillStyle = "#f6e7b4";
-    g.font = "bold 40px system-ui, sans-serif";
-    g.textAlign = "center";
-    g.fillText("NOTICE BOARD", 256, 62);
-    g.font = "22px system-ui, sans-serif";
-    g.fillText("Thiru Nagar Residents' Welfare Association", 256, 94);
-    const papers: [number, number, number, string][] = [
-      [40, 120, -0.05, "#fffaf0"],
-      [190, 115, 0.04, "#ffe08a"],
-      [340, 125, -0.03, "#bde0fe"],
-    ];
-    for (const [x, y, r, c] of papers) {
-      g.save();
-      g.translate(x + 65, y + 75);
-      g.rotate(r);
-      g.fillStyle = c;
-      g.fillRect(-65, -75, 130, 150);
-      g.fillStyle = "rgba(0,0,0,0.35)";
-      for (let l = 0; l < 7; l++) g.fillRect(-50, -50 + l * 17, l === 0 ? 70 : 100 - (l % 3) * 12, 5);
-      g.fillStyle = "#d62828";
-      g.beginPath();
-      g.arc(0, -66, 6, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-    }
-  });
-}
-
 /**
  * A box whose UVs are in world units divided by the tile size, so a repeating
  * texture keeps the same scale on boxes of any size. Top and bottom faces keep
  * 0–1 UVs (they use an untextured material).
  */
-export function tiledBox(w: number, h: number, d: number, tileW: number, tileH: number) {
-  const geo = new BoxGeometry(w, h, d);
-  const uv = geo.attributes.uv;
-  // Face order: +x, -x, +y, -y, +z, -z; four vertices each.
-  const faceWidth = [d, d, w, w, w, w];
-  for (let face = 0; face < 6; face++) {
-    if (face === 2 || face === 3) continue;
-    for (let v = 0; v < 4; v++) {
-      const i = face * 4 + v;
-      uv.setXY(i, (uv.getX(i) * faceWidth[face]) / tileW, (uv.getY(i) * h) / tileH);
-    }
-  }
-  uv.needsUpdate = true;
-  return geo;
-}
-
 /** Front label for a sorting-station bin: WET (green) or DRY (blue). */
 export function binLabelTexture(kind: "wet" | "dry") {
   return canvasTexture(`bin-${kind}`, 128, 160, (g) => {
@@ -212,44 +152,6 @@ export function stationSignTexture() {
 }
 
 /** Rice-flour kolam drawn on a transparent canvas, for the clean street's footpath. */
-export function kolamTexture() {
-  return canvasTexture("kolam", 256, 256, (g) => {
-    g.clearRect(0, 0, 256, 256);
-    g.strokeStyle = "#ffffff";
-    g.fillStyle = "#ffffff";
-    g.lineWidth = 4;
-    g.lineCap = "round";
-    const c = 128;
-    // Pulli (dot grid) in a diamond.
-    const step = 26;
-    for (let i = -3; i <= 3; i++) {
-      for (let j = -3; j <= 3; j++) {
-        if (Math.abs(i) + Math.abs(j) > 3) continue;
-        g.beginPath();
-        g.arc(c + i * step, c + j * step, 3.5, 0, Math.PI * 2);
-        g.fill();
-        g.beginPath();
-        g.arc(c + i * step, c + j * step, 11, 0, Math.PI * 2);
-        g.stroke();
-      }
-    }
-    // Outer diamond and petals.
-    g.beginPath();
-    g.moveTo(c, c - 4.4 * step);
-    g.lineTo(c + 4.4 * step, c);
-    g.lineTo(c, c + 4.4 * step);
-    g.lineTo(c - 4.4 * step, c);
-    g.closePath();
-    g.stroke();
-    for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4;
-      g.beginPath();
-      g.ellipse(c + Math.cos(a) * 92, c + Math.sin(a) * 92, 16, 7, a, 0, Math.PI * 2);
-      g.stroke();
-    }
-  });
-}
-
 /** A player's name on a rounded dark pill, for the tag above their head. Not cached: one per player. */
 export function nameTagTexture(name: string, highlight = false): Texture {
   const canvas = document.createElement("canvas");
@@ -279,36 +181,4 @@ export function nameTagTexture(name: string, highlight = false): Texture {
 }
 
 /** Name board for a neighbourhood gateway arch: Tamil-temple maroon with a gold border. Cached per text. */
-export function gatewayTexture(title: string, subtitle: string): Texture {
-  return canvasTexture(`gateway:${title}:${subtitle}`, 1024, 256, (ctx) => {
-    ctx.fillStyle = "#7b1f1f";
-    ctx.fillRect(0, 0, 1024, 256);
-    ctx.strokeStyle = "#f2c14e";
-    ctx.lineWidth = 14;
-    ctx.strokeRect(14, 14, 996, 228);
-    ctx.fillStyle = "#fff4d6";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "900 96px system-ui, sans-serif";
-    ctx.fillText(title, 512, 112, 940);
-    ctx.font = "600 38px system-ui, sans-serif";
-    ctx.fillStyle = "#f2c14e";
-    ctx.fillText(subtitle, 512, 196, 940);
-  });
-}
-
 /** A blue-and-white route sign (bus stops). Cached per text. */
-export function signTexture(text: string): Texture {
-  return canvasTexture(`sign:${text}`, 512, 160, (ctx) => {
-    ctx.fillStyle = "#0d47a1";
-    ctx.fillRect(0, 0, 512, 160);
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 8;
-    ctx.strokeRect(8, 8, 496, 144);
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "800 54px system-ui, sans-serif";
-    ctx.fillText(text, 256, 82, 470);
-  });
-}
