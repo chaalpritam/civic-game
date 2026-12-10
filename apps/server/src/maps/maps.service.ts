@@ -48,6 +48,15 @@ export class MapsService {
     }
   }
 
+  /** The cached copy of an area, however old, or null; never fetches. */
+  async cachedArea(tile: TileId): Promise<MapAreaData | null> {
+    const row = await this.db.one<{ data: MapAreaData }>(
+      "SELECT data FROM map_areas WHERE z = $1 AND x = $2 AND y = $3 AND version = $4",
+      [tile.z, tile.x, tile.y, MAP_FORMAT_VERSION],
+    );
+    return row?.data ?? null;
+  }
+
   private fetchOnce(tile: TileId): Promise<MapAreaData> {
     const key = tileKey(tile);
     let pending = this.inFlight.get(key);

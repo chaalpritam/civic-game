@@ -4,12 +4,13 @@ import type { IncomingMessage } from "node:http";
 import type { WebSocket } from "ws";
 import { CONFIG, type Config } from "../config.js";
 import { SessionService } from "../auth/session.service.js";
-import { WorldRoom } from "./world-room.service.js";
+import { parseAreaRoom } from "@civic/shared";
+import { RoomsService } from "./rooms.service.js";
 
 /**
- * Native WebSocket endpoint for the shared neighbourhood: ws(s)://<api>/v1/ws.
- * The Auth.js session cookie identifies signed-in players; without one you
- * join as a guest.
+ * Native WebSocket endpoint for the live game: ws(s)://<api>/v1/ws?area=<x>-<y>,
+ * where area is the map area (zoom-16 tile) the player starts in. The Auth.js
+ * session cookie identifies signed-in players; without one you join as a guest.
  */
 @WebSocketGateway({ path: "/v1/ws" })
 export class WorldGateway implements OnGatewayConnection, OnGatewayDisconnect {
@@ -17,7 +18,7 @@ export class WorldGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   constructor(
     private readonly sessions: SessionService,
-    private readonly room: WorldRoom,
+    private readonly rooms: RoomsService,
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
@@ -29,10 +30,15 @@ export class WorldGateway implements OnGatewayConnection, OnGatewayDisconnect {
       socket.close(1008, "Origin not allowed");
       return;
     }
+    const area = new URL(req.url ?? "/", "http://localhost").searchParams.get("area") ?? "";
+    if (!parseAreaRoom(area)) {
+      socket.close(1008, "Unknown area");
+      return;
+    }
     try {
       const user = await this.sessions.userFromCookie(req.headers.cookie);
       if (socket.readyState !== socket.OPEN) return;
-      await this.room.join(socket, user);
+      await this.rooms.join(socket, user, area);
     } catch (err) {
       this.logger.error(`Join failed: ${(err as Error).message}`);
       socket.close(1011, "Server error");
@@ -40,6 +46,6 @@ export class WorldGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   handleDisconnect(socket: WebSocket) {
-    this.room.leave(socket);
+    this.rooms.leave(socket);
   }
 }

@@ -1,17 +1,18 @@
-import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import type { Logger } from "@nestjs/common";
 import {
-  COMMUNITY_CHALLENGE,
   PLANTING,
+  areaChallenge,
   plantingRate,
-  treeSpotById,
+  type AreaPlanting,
+  type AreaTreeSpot,
+  type ChallengeDef,
   type ChallengeState,
   type PlantingState,
   type SharedWorld,
 } from "@civic/shared";
-import { Db } from "../db/db.service.js";
+import type { Db } from "../db/db.service.js";
 import type { Broadcaster, Client } from "./client.js";
 
-const WORLD_ID = "thiru-nagar";
 /** Fewest milliseconds between one player's challenge contributions (sorting takes longer). */
 const CONTRIBUTION_INTERVAL_MS = 800;
 /** Extra metres allowed beyond PLANTING.range for network lag. */
@@ -23,32 +24,42 @@ interface Planting {
 }
 
 /**
- * The parts of the neighbourhood every player shares. Server-authoritative:
- * clients ask to plant; the server checks they are standing at the bed,
- * advances progress at a rate set by how many are helping, and persists the
- * result.
+ * The parts of one map area every player there shares: its park's planting
+ * beds and its community challenge. Server-authoritative: clients ask to
+ * plant; the server checks they are standing at the bed, advances progress
+ * at a rate set by how many are helping, and persists the result. Positions
+ * are the area's local metres, as players report them in this room.
  */
-@Injectable()
-export class SharedWorldService implements OnModuleInit {
-  private readonly logger = new Logger(SharedWorldService.name);
-  private out: Broadcaster | null = null;
+export class AreaWorld {
   private readonly planted = new Map<string, number>();
   private readonly planting = new Map<string, Planting>();
+  private readonly spots: Map<string, AreaTreeSpot>;
+  private readonly challengeDef: ChallengeDef;
   private challenge = { progress: 0, completedAt: null as number | null };
   /** Contributions per player (signed-in: `u<id>`, guest: connection id). */
   private readonly contributions = new Map<string, number>();
 
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly area: string,
+    plan: AreaPlanting | null,
+    private readonly db: Db,
+    private readonly logger: Logger,
+    private readonly out: Broadcaster,
+  ) {
+    this.spots = new Map((plan?.spots ?? []).map((s) => [s.id, s]));
+    this.challengeDef = areaChallenge(area);
+  }
 
-  async onModuleInit() {
+  /** Read this area's trees and challenge from the database. */
+  async load() {
     try {
       const rows = await this.db.query<{ spot_id: string; planted_at: Date }>(
         "SELECT spot_id, planted_at FROM world_trees WHERE world_id = $1",
-        [WORLD_ID],
+        [this.area],
       );
-      for (const r of rows) this.planted.set(r.spot_id, r.planted_at.getTime());
+      for (const r of rows) if (this.spots.has(r.spot_id)) this.planted.set(r.spot_id, r.planted_at.getTime());
 
-      const c = COMMUNITY_CHALLENGE;
+      const c = this.challengeDef;
       await this.db.query("INSERT INTO community_challenges (id, goal) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [c.id, c.goal]);
       const row = await this.db.one<{ progress: number; completed_at: Date | null }>(
         "SELECT progress, completed_at FROM community_challenges WHERE id = $1",
@@ -56,13 +67,9 @@ export class SharedWorldService implements OnModuleInit {
       );
       if (row) this.challenge = { progress: row.progress, completedAt: row.completed_at?.getTime() ?? null };
     } catch (err) {
-      // The world still runs in memory; changes just won't persist.
-      this.logger.error(`Could not load the shared world: ${(err as Error).message}`);
+      // The area still runs in memory; changes just won't persist.
+      this.logger.error(`Could not load area ${this.area}: ${(err as Error).message}`);
     }
-  }
-
-  attach(out: Broadcaster) {
-    this.out = out;
   }
 
   private key(client: Client) {
@@ -77,7 +84,7 @@ export class SharedWorldService implements OnModuleInit {
     if (client.userId !== null) {
       const row = await this.db
         .one<{ amount: number }>("SELECT amount FROM challenge_contributions WHERE challenge_id = $1 AND user_id = $2", [
-          COMMUNITY_CHALLENGE.id,
+          this.challengeDef.id,
           client.userId,
         ])
         .catch(() => null);
@@ -89,8 +96,8 @@ export class SharedWorldService implements OnModuleInit {
 
   private challengeFor(client: Client): ChallengeState {
     return {
-      id: COMMUNITY_CHALLENGE.id,
-      goal: COMMUNITY_CHALLENGE.goal,
+      id: this.challengeDef.id,
+      goal: this.challengeDef.goal,
       progress: this.challenge.progress,
       completedAt: this.challenge.completedAt,
       yours: this.contributions.get(this.key(client)) ?? 0,
@@ -98,12 +105,11 @@ export class SharedWorldService implements OnModuleInit {
   }
 
   /**
-   * Count one correctly sorted item toward the community challenge. Each
-   * player is capped (perPlayerCap) and rate-limited, so the goal needs
-   * several people.
+   * Count one correctly sorted item toward the area's challenge. Each player
+   * is capped (perPlayerCap) and rate-limited, so the goal needs several people.
    */
   async contribute(client: Client, challengeId: string) {
-    const def = COMMUNITY_CHALLENGE;
+    const def = this.challengeDef;
     if (challengeId !== def.id || this.challenge.completedAt !== null) return;
     const now = Date.now();
     if (now - client.lastContributionAt < CONTRIBUTION_INTERVAL_MS) return;
@@ -113,10 +119,9 @@ export class SharedWorldService implements OnModuleInit {
     if (had >= def.perPlayerCap || this.challenge.completedAt !== null) return;
     this.contributions.set(this.key(client), had + 1);
     this.challenge.progress = Math.min(def.goal, this.challenge.progress + 1);
-    const completed = this.challenge.progress >= def.goal;
-    if (completed) this.challenge.completedAt = now;
+    if (this.challenge.progress >= def.goal) this.challenge.completedAt = now;
 
-    for (const c of this.out?.clients() ?? []) {
+    for (const c of this.out.clients()) {
       if (c.socket.readyState === c.socket.OPEN) c.socket.send(JSON.stringify({ event: "challenge", data: this.challengeFor(c) }));
     }
 
@@ -157,7 +162,7 @@ export class SharedWorldService implements OnModuleInit {
   }
 
   private near(client: Client, spotId: string): boolean {
-    const spot = treeSpotById(spotId);
+    const spot = this.spots.get(spotId);
     if (!spot || !client.state) return false;
     const [x, , z] = client.state.p;
     return Math.hypot(x - spot.x, z - spot.z) <= PLANTING.range + RANGE_SLACK;
@@ -165,7 +170,7 @@ export class SharedWorldService implements OnModuleInit {
 
   /** A player starts or stops planting at a bed. */
   setPlanting(client: Client, spot: string, active: boolean) {
-    if (!treeSpotById(spot) || this.planted.has(spot)) return;
+    if (!this.spots.has(spot) || this.planted.has(spot)) return;
     let p = this.planting.get(spot);
     if (active) {
       if (!this.near(client, spot)) return;
@@ -180,7 +185,7 @@ export class SharedWorldService implements OnModuleInit {
   }
 
   private publish(spot: string, p: Planting) {
-    this.out?.broadcast({ event: "planting", data: { spot, state: this.view(p) } });
+    this.out.broadcast({ event: "planting", data: { spot, state: this.view(p) } });
   }
 
   tick(dt: number) {
@@ -208,8 +213,8 @@ export class SharedWorldService implements OnModuleInit {
     const helpers = [...p.planters];
     this.planting.delete(spot);
     this.planted.set(spot, at);
-    this.out?.broadcast({ event: "planted", data: { spot, at, by: helpers.map((c) => c.player.id) } });
-    this.out?.broadcast({ event: "planting", data: { spot, state: null } });
+    this.out.broadcast({ event: "planted", data: { spot, at, by: helpers.map((c) => c.player.id) } });
+    this.out.broadcast({ event: "planting", data: { spot, state: null } });
 
     const userIds = [...new Set(helpers.map((c) => c.userId).filter((id): id is number => id !== null))];
     this.db
@@ -217,12 +222,12 @@ export class SharedWorldService implements OnModuleInit {
         `INSERT INTO world_trees (world_id, spot_id, planted_at, planted_by)
               VALUES ($1, $2, to_timestamp($3 / 1000.0), $4)
          ON CONFLICT DO NOTHING`,
-        [WORLD_ID, spot, at, userIds],
+        [this.area, spot, at, userIds],
       )
-      .catch((err: Error) => this.logger.error(`Could not save tree ${spot}: ${err.message}`));
+      .catch((err: Error) => this.logger.error(`Could not save tree ${spot} in ${this.area}: ${err.message}`));
   }
 
-  /** A client disconnected. */
+  /** A client left this area (disconnected or walked into another). */
   release(client: Client) {
     // Guests' contributions are per connection; signed-in totals stay cached.
     if (client.userId === null) this.contributions.delete(client.player.id);

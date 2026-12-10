@@ -102,7 +102,8 @@ export type ClientMessage =
   | { event: "appearance"; data: Appearance };
 
 export type ServerMessage =
-  | { event: "welcome"; data: { you: NetPlayer; players: NetPlayer[]; world: SharedWorld } }
+  /** Sent on joining an area's room, including after "enter". */
+  | { event: "welcome"; data: { area: string; you: NetPlayer; players: NetPlayer[]; world: SharedWorld } }
   | { event: "joined"; data: NetPlayer }
   | { event: "left"; data: { id: string } }
   | { event: "snapshot"; data: { t: number; rows: SnapshotRow[] } }

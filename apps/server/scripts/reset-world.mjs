@@ -1,4 +1,4 @@
-// Development helper: undo the shared neighbourhood (planted trees, community
+// Development helper: undo every area's shared world (planted trees, community
 // challenge progress and contributions) so it can be played again.
 // Usage: pnpm --filter @civic/server world:reset   (then restart the API)
 // Refuses to run with NODE_ENV=production. Player progress is not touched.

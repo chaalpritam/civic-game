@@ -1,30 +1,42 @@
 #!/usr/bin/env node
 /**
- * Development helper: join the neighbourhood with simulated players so you
- * can test multiplayer alone.
+ * Development helper: join a map area with simulated players so you can test
+ * multiplayer alone. Bots stroll around the area's planting beds.
  *
- *   pnpm --filter @civic/server bots              # 3 bots strolling around the park
- *   pnpm --filter @civic/server bots -- 5 --plant # 5 bots, who also help plant saplings
- *   pnpm --filter @civic/server bots -- 2 --sort  # 2 bots contributing to the community challenge
+ *   pnpm --filter @civic/server bots                          # 3 bots in T. Nagar (area 47374-30373)
+ *   pnpm --filter @civic/server bots -- 5 --plant             # 5 bots, who also help plant saplings
+ *   pnpm --filter @civic/server bots -- 2 --sort              # 2 bots contributing to the community challenge
+ *   pnpm --filter @civic/server bots -- 3 --area=32745-21791  # another area (Covent Garden)
  *
- * WS_URL (default ws://localhost:4000/v1/ws) and ORIGIN (default
- * http://localhost:3000) can be overridden. Bots join as guests.
+ * The area must already be cached (open it in the game once). API_URL
+ * (default http://localhost:4000), WS_URL (default ws://localhost:4000/v1/ws)
+ * and ORIGIN (default http://localhost:3000) can be overridden. Bots join as guests.
  */
 import WebSocket from "ws";
-import { PLANTING, TREE_SPOTS } from "@civic/shared";
+import { AREA_ZOOM, PLANTING, fillStreets, generateAreaPlanting } from "@civic/shared";
 
 const args = process.argv.slice(2).filter((a) => a !== "--");
 const count = Number(args.find((a) => /^\d+$/.test(a)) ?? 3);
 const plant = args.includes("--plant");
 const sort = args.includes("--sort");
-const URL = process.env.WS_URL ?? "ws://localhost:4000/v1/ws";
+const AREA = args.find((a) => a.startsWith("--area="))?.slice(7) ?? "47374-30373";
+const API = process.env.API_URL ?? "http://localhost:4000";
+const URL = `${process.env.WS_URL ?? "ws://localhost:4000/v1/ws"}?area=${AREA}`;
 const ORIGIN = process.env.ORIGIN ?? "http://localhost:3000";
 const HZ = 10;
 
-// A loop around the park's inner paths.
-const RING = [
-  [0, 13], [12, 12], [13, 0], [12, -12], [0, -13], [-12, -12], [-13, 0], [-12, 12],
-];
+// The area's park beds, worked out from its map data as the game and server do.
+const [tx, ty] = AREA.split("-");
+const res = await fetch(`${API}/v1/map/areas/${AREA_ZOOM}/${tx}/${ty}`);
+if (!res.ok) throw new Error(`Couldn't load area ${AREA}: HTTP ${res.status}`);
+const data = await res.json();
+const drive = generateAreaPlanting(data, [...data.buildings, ...fillStreets(data)]);
+if (!drive) console.log(`${AREA} has no park to plant; bots will just stroll.`);
+const SPOTS = drive?.spots ?? [];
+const [cx, cz] = drive ? [drive.host.x, drive.host.z] : [data.size[0] / 2, data.size[1] / 2];
+
+// A loop around the beds.
+const RING = Array.from({ length: 8 }, (_, i) => [cx + Math.cos((i / 8) * Math.PI * 2) * 12, cz + Math.sin((i / 8) * Math.PI * 2) * 12]);
 
 function bot(index) {
   const ws = new WebSocket(URL, { headers: { origin: ORIGIN } });
@@ -40,7 +52,7 @@ function bot(index) {
     if (event === "welcome") {
       me = data.you;
       world = data.world;
-      console.log(`${me.name} joined as ${me.id}`);
+      console.log(`${me.name} joined ${data.area} as ${me.id}`);
     } else if (event === "planted") {
       world.planted[data.spot] = data.at;
       if (data.spot === plantingSpot) plantingSpot = null;
@@ -59,7 +71,7 @@ function bot(index) {
     let goal = RING[target];
     let action = "walk";
     if (plant && world) {
-      const spot = TREE_SPOTS.find((s) => !world.planted[s.id]);
+      const spot = SPOTS.find((s) => !world.planted[s.id]);
       // Bots stand around the bed so several can help at once.
       const angle = (index / count) * Math.PI * 2;
       const r = PLANTING.range * 0.6;
@@ -94,5 +106,5 @@ function bot(index) {
   }
 }
 
-console.log(`Starting ${count} bot(s) → ${URL}${plant ? " (planting)" : ""}${sort ? " (sorting)" : ""}. Ctrl+C to stop.`);
+console.log(`Starting ${count} bot(s) in ${AREA}${drive ? ` around ${drive.park}` : ""} → ${URL}${plant ? " (planting)" : ""}${sort ? " (sorting)" : ""}. Ctrl+C to stop.`);
 for (let i = 0; i < count; i++) setTimeout(() => bot(i), i * 400);

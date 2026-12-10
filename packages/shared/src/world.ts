@@ -67,3 +67,19 @@ export const COMMUNITY_CHALLENGE: ChallengeDef = {
   perPlayerCap: 12,
   reward: "Festival lights go up across the neighbourhood.",
 };
+
+/**
+ * Each area's community challenge: everyone's correctly sorted waste in that
+ * area counts toward one goal. Rows are created the first time anyone plays
+ * there.
+ */
+export function areaChallenge(area: string): ChallengeDef {
+  return {
+    id: `sort-${area}`,
+    title: "Swachh streets",
+    description: "Sort 36 pieces of waste together, across everyone in this area.",
+    goal: 36,
+    perPlayerCap: 12,
+    reward: "Festival lights go up along the street.",
+  };
+}
