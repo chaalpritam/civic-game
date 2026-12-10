@@ -22,6 +22,7 @@ type CountStat = Exclude<keyof PlayerStats, "placesVisited" | "areasVisited">;
 interface ProgressStore {
   xp: number;
   missions: Record<string, MissionStatus>;
+  /** The story city's flags, kept as saved so older saves round-trip. Nothing sets them now. */
   world: WorldState;
   stats: PlayerStats;
   achievements: string[];
@@ -29,7 +30,6 @@ interface ProgressStore {
   setAppearance: (appearance: Appearance) => void;
   addXp: (amount: number, reason: string) => void;
   setMission: (id: string, status: MissionStatus) => void;
-  setWorld: (patch: Partial<WorldState>) => void;
   addStat: (stat: CountStat, amount?: number) => void;
   /** Record a named place as visited (for the explorer achievement). */
   visit: (place: string) => void;
@@ -59,7 +59,6 @@ export const useProgress = create<ProgressStore>()((set, get) => ({
     }
   },
   setMission: (id, status) => set((s) => ({ missions: { ...s.missions, [id]: status } })),
-  setWorld: (patch) => set((s) => ({ world: { ...s.world, ...patch } })),
   addStat: (stat, amount = 1) => set((s) => ({ stats: { ...s.stats, [stat]: s.stats[stat] + amount } })),
   visit: (place) => {
     const { stats } = get();
