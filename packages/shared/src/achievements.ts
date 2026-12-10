@@ -68,7 +68,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: "green-thumb",
     title: "Green Thumb",
-    description: "Plant a sapling in Thiru Nagar Park.",
+    description: "Plant your first sapling.",
     xp: 25,
     earned: (p) => p.stats.saplingsPlanted >= 1,
   },
