@@ -1,25 +1,11 @@
 import { create } from "zustand";
 import { runtime } from "../core/runtime";
-import { useGame } from "../core/store";
 
 /**
- * Public cycle stands and the player's own bicycle. Take a bicycle from any
- * stand; get off anywhere and it stays parked there until you ride it again
- * or take another from a stand.
+ * The player's own bicycle: get on, ride, and get off anywhere; it stays
+ * parked there until you ride it again. (The story city's public cycle
+ * stands are gone with it; real places don't have any yet.)
  */
-
-export interface BikeStand {
-  id: string;
-  x: number;
-  z: number;
-}
-
-/** On footpaths, clear of lamps, trees and litter. Bicycles face the road (+z). */
-export const BIKE_STANDS: readonly BikeStand[] = [
-  { id: "stand-park", x: -16.8, z: 18.4 },
-  { id: "stand-market", x: 110.5, z: 18.4 },
-  { id: "stand-lake", x: 160.5, z: 18.4 },
-];
 
 interface RideStore {
   riding: boolean;
@@ -37,12 +23,6 @@ export function mount(facing: number) {
   p.facing = facing;
   p.channel = null;
   useRide.setState({ riding: true, parked: null });
-}
-
-/** Stand bicycles point at the road (+z), so you ride straight off the footpath. */
-export function takeFromStand() {
-  mount(0);
-  useGame.getState().notify("You took a bicycle. W/S pedal and brake, A/D steer, E to get off.");
 }
 
 export function rideParked() {

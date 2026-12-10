@@ -3,11 +3,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Sprite } from "three";
-import type { NetPlayer } from "@civic/shared";
+import { seededRandom, type NetPlayer } from "@civic/shared";
 import { CharacterModel, type AnimState, type Outfit } from "../player/CharacterModel";
 import { outfitFor } from "../player/appearance";
 import { BIKE_OFFSET, Bicycle } from "../player/Bicycle";
-import { mulberry32 } from "../world/layout";
 import { nameTagTexture } from "../world/textures";
 import { useNet } from "./store";
 import { sampleRemote, type RemoteView } from "./remotes";
@@ -19,7 +18,7 @@ const HAIR = ["#1b1410", "#2b1d14", "#3b2a20", "#141010"];
 
 /** Until a player shares their appearance, their look seed gives the same default clothes on every screen. */
 function seededOutfit(look: number): Outfit {
-  const rand = mulberry32(look);
+  const rand = seededRandom(look);
   const pick = (arr: string[]) => arr[Math.floor(rand() * arr.length)];
   const saree = rand() < 0.4;
   const top = pick(TOPS);
