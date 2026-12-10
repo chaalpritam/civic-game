@@ -66,8 +66,8 @@ function parts(p: ReturnType<typeof placeProps>) {
 }
 
 /** Trees, benches, twin bins, bus shelters, traffic lights and zebra crossings for a real place. */
-export function RealProps({ area, buildings }: { area: MapAreaData; buildings: MapBuilding[] }) {
-  const placed = useMemo(() => placeProps(area, buildings), [area, buildings]);
+export function RealProps({ area, buildings, keepClear }: { area: MapAreaData; buildings: MapBuilding[]; keepClear?: readonly { x: number; z: number }[] }) {
+  const placed = useMemo(() => placeProps(area, buildings, keepClear), [area, buildings, keepClear]);
   const p = useMemo(() => parts(placed), [placed]);
 
   return (

@@ -28,7 +28,8 @@ function bboxOf(ring: Point[]) {
   return { minX, minZ, maxX, maxZ };
 }
 
-export function placeProps(area: MapAreaData, buildings: MapBuilding[]) {
+/** `keepClear`: points no tree may stand near, such as the park's planting beds. */
+export function placeProps(area: MapAreaData, buildings: MapBuilding[], keepClear: readonly { x: number; z: number }[] = []) {
   const rand = seededRandom(area.tile.x * 2654435761 + area.tile.y);
   const inBuilding = buildingLookup(buildings);
   const roads = area.roads.filter(driven);
@@ -53,6 +54,7 @@ export function placeProps(area: MapAreaData, buildings: MapBuilding[]) {
         const tz = z + (rand() - 0.5) * spacing * 0.8;
         if (!inside(tx, tz) || !pointInRing(tx, tz, ring) || a.rings.slice(1).some((hole) => pointInRing(tx, tz, hole))) continue;
         if (!clearOfRoads(tx, tz, 1.5) || inBuilding(tx, tz)) continue;
+        if (keepClear.some((k) => Math.hypot(k.x - tx, k.z - tz) < 4)) continue;
         trees.push({ x: tx, z: tz, rot: rand() * Math.PI * 2, t: rand() });
       }
     }
