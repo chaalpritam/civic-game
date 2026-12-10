@@ -14,6 +14,7 @@ import { FocusMarker } from "../world/FocusMarker";
 import { RemotePlayers } from "../net/RemotePlayers";
 import { ParkBeds } from "../world/ParkBeds";
 import { Kavya } from "../npc/Kavya";
+import { FestivalLights } from "../world/FestivalLights";
 import { setParkDrive } from "../missions/planting";
 import { useGame } from "../core/store";
 import { Player } from "../player/Player";
@@ -79,6 +80,7 @@ export function RealWorld() {
       <RemotePlayers />
       <ParkBeds />
       <Kavya />
+      <FestivalLights />
       <Player />
     </>
   );
