@@ -51,9 +51,11 @@ function dashes(roads: MapRoad[]) {
  * The ground of a real place: dusty open ground, parks and squares, water,
  * then paved footpaths under asphalt roads, with walking paths, steps and
  * cycle tracks drawn as narrower paved strips. Flat everywhere (there are no
- * kerbs in real places), with invisible walls at the area's edge.
+ * kerbs in real places). The home area also lays the wide ground plane that
+ * reaches the horizon; neighbouring areas (ground false) only add their own.
+ * The walls at the loaded map's edge are AreaEdges.
  */
-export function RealStreets({ area }: { area: MapAreaData }) {
+export function RealStreets({ area, ground = true }: { area: MapAreaData; ground?: boolean }) {
   const [w, h] = area.size;
 
   const geo = useMemo(() => {
@@ -85,10 +87,12 @@ export function RealStreets({ area }: { area: MapAreaData }) {
 
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[w / 2, 0, h / 2]} receiveShadow>
-        <planeGeometry args={[w + 1600, h + 1600]} />
-        <meshStandardMaterial color={GROUND} roughness={1} />
-      </mesh>
+      {ground && (
+        <mesh rotation-x={-Math.PI / 2} position={[w / 2, 0, h / 2]} receiveShadow>
+          <planeGeometry args={[w + 1600, h + 1600]} />
+          <meshStandardMaterial color={GROUND} roughness={1} />
+        </mesh>
+      )}
       <mesh geometry={geo.grass} receiveShadow>
         <meshStandardMaterial map={grass} color="#b9d38f" roughness={1} {...layer(1)} />
       </mesh>
@@ -121,10 +125,6 @@ export function RealStreets({ area }: { area: MapAreaData }) {
 
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[w / 2 + 50, 0.5, h / 2 + 50]} position={[w / 2, -0.5, h / 2]} />
-        <CuboidCollider args={[w / 2 + 1, 10, 0.5]} position={[w / 2, 10, -0.5]} />
-        <CuboidCollider args={[w / 2 + 1, 10, 0.5]} position={[w / 2, 10, h + 0.5]} />
-        <CuboidCollider args={[0.5, 10, h / 2 + 1]} position={[-0.5, 10, h / 2]} />
-        <CuboidCollider args={[0.5, 10, h / 2 + 1]} position={[w + 0.5, 10, h / 2]} />
       </RigidBody>
     </group>
   );

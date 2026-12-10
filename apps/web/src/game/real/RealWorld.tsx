@@ -25,6 +25,14 @@ import { RealProps } from "./RealProps";
 import { RealStreets } from "./RealStreets";
 import { useRealWorld } from "./store";
 import { realWorld } from "./world";
+import { AreaEdges } from "./AreaEdges";
+import { NeighbourAreas } from "./NeighbourAreas";
+import { resetNeighbours, streamNeighbours } from "./neighbours";
+import { roomAt } from "./areas";
+import { runtime } from "../core/runtime";
+
+/** How often to check which neighbouring areas to load (ms). */
+const STREAM_MS = 500;
 
 /**
  * A real place, built from its OpenStreetMap area: loads the area, makes it
@@ -64,12 +72,30 @@ export function RealWorld() {
     };
   }, [world, area, buildings, drive]);
 
+  // Load neighbouring areas as the player nears them, and count each new area walked into as visited.
+  useEffect(() => {
+    if (!world) return;
+    let room = "";
+    const timer = setInterval(() => {
+      const { x, z } = runtime.player.position;
+      streamNeighbours(x, z);
+      const here = roomAt(x, z);
+      if (here !== room) useProgress.getState().visitArea((room = here));
+    }, STREAM_MS);
+    return () => {
+      clearInterval(timer);
+      resetNeighbours();
+    };
+  }, [world]);
+
   if (!area || !world) return null;
   return (
     <>
       <RealStreets area={area} />
       <RealBuildings buildings={buildings} />
       <RealProps area={area} buildings={buildings} keepClear={keepClear} />
+      <NeighbourAreas />
+      <AreaEdges />
       <Litter />
       <SortingStations />
       <Meena />
