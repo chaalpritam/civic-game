@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in the game or the code isn't working as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting this. A few details help a lot with reproducing it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the game in T. Nagar
+        2. Talk to Meena
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Where were you playing?
+      description: A city, or a `?place=` link. Please don't share your exact home location.
+      placeholder: e.g. Chennai, or ?place=london
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part is affected?
+      options:
+        - Gameplay or missions
+        - Movement, camera or controls
+        - Map loading or the real-world streets
+        - Multiplayer
+        - Accounts or saving
+        - HUD, menus or maps
+        - Local setup or development
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Chrome 140 on macOS, Safari on iPhone 15
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, clips or console errors
+      description: Anything from the browser console (F12) or the server log helps.

@@ -1,0 +1,31 @@
+name: Feature or mission idea
+description: Suggest a new civic activity, a game feature or an improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CIVIC is a game first, not a dashboard. The best ideas make the 3D world more playable and show progress in the world itself. See [PLAN.md](https://github.com/chaalpritam/civic-game/blob/master/PLAN.md) for the vision.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's the idea?
+      description: Describe what the player would see and do.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it make the game better?
+      description: What civic activity or problem does it reflect? How does the world change when it's done?
+  - type: textarea
+    id: how
+    attributes:
+      label: How might it work?
+      description: Optional. Map data it could use, interactions, whether it's single-player or shared.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to work on this myself
