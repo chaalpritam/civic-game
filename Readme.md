@@ -273,13 +273,14 @@ Open the URL in a desktop browser and click **Play**. The game captures the mous
 
 **Accounts:** sign in from the title screen or the pause menu's Profile tab, with an email magic link or (if `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set) Google. Email is stubbed locally: links are written to `apps/web/.local/outbox.jsonl`, printed in the web server log and listed at **http://localhost:3000/dev/outbox**. Set `EMAIL_TRANSPORT=ses`, `EMAIL_FROM` and `AWS_REGION` to send through AWS SES (the production default). Guest progress moves to your account when you first sign in.
 
-**Multiplayer:** everyone who opens the game joins the same city over a native WebSocket (`/api/v1/ws`, proxied to the API like REST). Open a second browser window, or run bots, to see other players:
+**Multiplayer:** players share a room per map area (one zoom-16 tile, about 600 m across) over a native WebSocket (`/api/v1/ws?area=<tile x>-<tile y>`, proxied to the API like REST), and move to the next area's room as they walk into it. Only the area's tile id is sent, and positions are that area's local metres. Open a second browser window at the same place, or run bots, to see other players:
 
 ```bash
-pnpm --filter @civic/server bots              # 3 simulated guests strolling round the park
-pnpm --filter @civic/server bots -- 2 --plant # bots that help plant the park beds
-pnpm --filter @civic/server bots -- 3 --sort  # bots that contribute to the community challenge
-pnpm --filter @civic/server world:reset       # undo the shared world (dev only), then restart the API
+pnpm --filter @civic/server bots                          # 3 simulated guests strolling round T. Nagar's park beds
+pnpm --filter @civic/server bots -- 2 --plant             # bots that help plant the park beds
+pnpm --filter @civic/server bots -- 3 --sort              # bots that contribute to the community challenge
+pnpm --filter @civic/server bots -- 3 --area=32745-21791  # another (already cached) area: Covent Garden
+pnpm --filter @civic/server world:reset                   # undo every area's shared world (dev only), then restart the API
 ```
 
 Talk to Kavya in the park to join the planting drive: press E at a bed to plant (E again or walk away to stop); it goes faster with up to three people at one bed. Sorting waste on Bharathi Street counts toward the community challenge, capped per player so it takes several people; when it is reached, festival lights go up for everyone.
@@ -336,17 +337,17 @@ apps/server/               NestJS API (REST under /v1; WebSockets come in Phase 
   src/db/                  node-postgres pool (Db: query, one, transaction)
   src/auth/                SessionGuard: validates the Auth.js session cookie
                            against the shared sessions table
-  src/players/, progress/, city/
-                           GET /v1/me, GET|PUT /v1/progress, GET /v1/city
-  src/realtime/            WebSocket gateway (/v1/ws), the live room (presence,
-                           10 Hz snapshots) and the shared world (planting,
-                           community challenge)
+  src/players/, progress/ GET /v1/me, GET|PUT /v1/progress
+  src/realtime/            WebSocket gateway (/v1/ws?area=), a room per map
+                           area (presence, 10 Hz snapshots) and each area's
+                           shared world (park planting, community challenge)
   scripts/                 migrate, bots, world:reset
-packages/shared/           Rules and types used by both apps: cities and
-                           neighbourhoods, places, missions, levels, progress
+packages/shared/           Rules and types used by both apps: cities, map
+                           areas and OpenStreetMap conversion, missions
+                           generated from real places, levels, progress
                            snapshots and validation, character appearance,
-                           achievements, neighbourhood goals, API shapes, the
-                           multiplayer protocol and shared-world definitions
+                           achievements, API shapes, the multiplayer protocol
+                           and shared-world definitions
 ```
 
 **How saving works.** The browser calls the API same-origin through a Next rewrite (`/api/v1/*` → `API_URL/v1/*`), so the Auth.js session cookie goes along and NestJS checks it against the `sessions` table. Progress is one JSON snapshot per player (`player_progress.data`), validated by the shared `parseProgress` on both sides. Each save names the version it was based on; a stale save gets 409 and the game loads the newer one. The server re-derives achievements from the snapshot and stores unlocks in `player_achievements`. There is no ORM: queries are hand-written SQL.
@@ -380,4 +381,4 @@ Known limit: challenge contributions are reported by the client. The per-player 
 - [x] **Phase 2: The real world in 3D.** Open a real place with `?place=<city>` (e.g. `?place=chennai`, `?place=london`) or `?at=<lat>,<lon>` until the picker arrives. Its real roads with footpaths, parks, water, buildings (heights from the map, windows per floor) and mapped benches, bins, bus stops, signals and zebra crossings are built from map data, with collisions, street names in the HUD, the mini-map and full map, and OpenStreetMap credit. Where OpenStreetMap is missing buildings (much of Chennai), generated buildings fill the empty street frontage. Real places were single-player and mission-free until Phase 4.
 - [x] **Phase 3: Choosing a place.** A place picker on the title screen (opening by itself on a first visit) and in the pause menu: use my location, search for any neighbourhood, street or landmark, or one of 16 cities (the story city was an option until Phase 4). The last city or searched place is remembered on the device; a device location never is. `?place=` and `?at=` links still work.
 - [x] **Phase 4: Missions from real features.** Every place gets its own missions, generated from its map data near where you start: *Clean up* the nearest named street (12 pieces of litter, two sorting stations facing the road, Meena by the bins), *Clear the footpaths* of another street (8 obstructions within sight of Selvi's stall), and *Help people cross safely* at its mapped zebra crossings (painted where they aren't mapped), with each elder heading for a real shop or place nearby. Missions are saved per area, so every place can be done once; the explorer and Two Neighbourhoods achievements count real streets and areas. The hand-built Thiru Nagar and Eri Karai, their traffic, walkers, buses and cycle stands are retired; the game opens in T. Nagar until you choose somewhere else. Planting, which is shared, returns in Phase 5.
-- [ ] Phase 5: Multiplayer by area (shared rooms per map area, planting in real parks together, the community challenge), and neighbouring areas loading as you walk.
+- [x] **Phase 5: Multiplayer by area.** A room per map area: you join the room of the area you stand in and move to the next one's as you walk over its edge, seeing everyone there (in 3D, on the maps, in the presence pill). Positions travel as each area's local metres and rooms are named by tile, so the server never needs anyone's location. Every place with a park gets Kavya's planting drive: beds dug in its biggest park, planted together (faster with friends) and growing into trees everyone in the area sees; the server works out the same beds from its cached map data to check planters really are at one. Each area has its own community challenge, lighting festival lights across its clean-up street. Neighbouring areas load as you walk toward them, with their streets, buildings, names and map, and the invisible walls open as they arrive.
