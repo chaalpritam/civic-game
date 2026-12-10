@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import { TREE_SPOTS, type ChallengeState, type PlantingState, type SharedProgressView } from "@civic/shared";
+import type { ChallengeState, PlantingState } from "@civic/shared";
 
 /**
- * The shared neighbourhood as last reported by the server: planted trees,
- * beds being planted and the community challenge. Read-only on the client;
+ * The shared world of the area whose room the player is in, as last reported
+ * by the server: planted trees, beds being planted and the community challenge. Read-only on the client;
  * changes arrive over the WebSocket.
  */
 interface SharedWorldStore {
@@ -23,10 +23,3 @@ export const useSharedWorld = create<SharedWorldStore>()(() => ({
   planting: {},
   challenge: null,
 }));
-
-export function sharedProgress(s: SharedWorldStore): SharedProgressView {
-  return {
-    treesPlanted: TREE_SPOTS.filter((t) => s.planted[t.id] !== undefined).length,
-    challengeComplete: s.challenge?.completedAt != null,
-  };
-}

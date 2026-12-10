@@ -5,6 +5,8 @@ import { useAreaMissions } from "../missions/area";
 import { useCleanup } from "../missions/cleanup";
 import { useFootpaths } from "../missions/footpaths";
 import { useCrossings } from "../missions/crossings";
+import { plantedAt, useParkDrive } from "../missions/planting";
+import { useSharedWorld } from "../net/world";
 
 /** Map markers for the missions of the place being played. World x/z map to SVG x/y. */
 
@@ -79,6 +81,24 @@ function CrossingMarkers() {
   );
 }
 
+/** Planting: Kavya while on offer, then the beds still empty. */
+function PlantMarkers() {
+  const drive = useParkDrive((s) => s.drive);
+  const status = useProgress((s) => (drive ? (s.missions[drive.def.id] ?? "available") : "complete"));
+  const planted = useSharedWorld((s) => (drive ? drive.spots.filter((t) => plantedAt(s, t.id) !== undefined).map((t) => t.id) : []));
+  if (!drive || status === "complete") return null;
+  if (status === "available") return <GiverMarker x={drive.host.x} z={drive.host.z} color="#7cb342" />;
+  return (
+    <g>
+      {drive.spots
+        .filter((t) => !planted.includes(t.id))
+        .map((t) => (
+          <circle key={t.id} cx={t.x} cy={t.z} r={1.6} fill="#7cb342" stroke="#000" strokeWidth={0.4} />
+        ))}
+    </g>
+  );
+}
+
 /** Every mission in this place. */
 export function AreaMissionMarkers() {
   return (
@@ -86,6 +106,7 @@ export function AreaMissionMarkers() {
       <CleanupMarkers />
       <FootpathMarkers />
       <CrossingMarkers />
+      <PlantMarkers />
     </g>
   );
 }

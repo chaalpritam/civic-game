@@ -2,11 +2,10 @@
 
 import { useCrossings } from "../missions/crossings";
 import { useFootpaths } from "../missions/footpaths";
-import { TREE_SPOTS } from "@civic/shared";
 import { useProgress } from "../core/progress";
-import { PLANT_ID, PLANT_TITLE, usePlanting } from "../missions/planting";
+import { parkKnown, treesPlanted, useParkDrive, usePlanting } from "../missions/planting";
 import { useNet } from "../net/store";
-import { sharedProgress, useSharedWorld } from "../net/world";
+import { useSharedWorld } from "../net/world";
 import { CARRY_LIMIT, LITTER_TYPES, litterById, useCleanup } from "../missions/cleanup";
 import { useAreaMissions } from "../missions/area";
 
@@ -73,23 +72,25 @@ function CleanupTracker() {
 }
 
 function PlantTracker() {
-  const status = useProgress((s) => s.missions[PLANT_ID] ?? "available");
-  const planted = useSharedWorld((s) => sharedProgress(s).treesPlanted);
-  const known = useSharedWorld((s) => s.known);
+  const drive = useParkDrive((s) => s.drive);
+  const status = useProgress((s) => (drive ? (s.missions[drive.def.id] ?? "available") : "complete"));
+  const planted = useSharedWorld((s) => treesPlanted(s));
+  const known = useSharedWorld((s) => parkKnown(s));
   const mine = usePlanting((s) => s.spot);
   const helpers = useSharedWorld((s) => (mine ? (s.planting[mine]?.planters.length ?? 0) : 0));
   const progress = useSharedWorld((s) => (mine ? (s.planting[mine]?.progress ?? 0) : 0));
   const online = useNet((s) => s.status === "online");
 
   // Only once the player has taken it on (or Kavya is offering it and the world is reachable).
-  if (status !== "active") return null;
+  if (!drive || status !== "active") return null;
+  const total = drive.spots.length;
 
   return (
     <div className={PANEL}>
       <p className="text-[10px] font-bold tracking-[0.3em] text-emerald-300 uppercase">Multiplayer mission</p>
-      <p className="mt-0.5 font-bold">{PLANT_TITLE}</p>
+      <p className="mt-0.5 font-bold">{drive.def.title}</p>
       <ul className="mt-2.5 space-y-1.5">
-        <Objective done={known && planted === TREE_SPOTS.length} text="Plant saplings in the park beds" count={known ? `${planted}/${TREE_SPOTS.length}` : "…"} />
+        <Objective done={known && planted === total} text={`Plant saplings in ${drive.park}`} count={known ? `${planted}/${total}` : "…"} />
       </ul>
       {mine ? (
         <div className="mt-3 border-t border-white/10 pt-2.5">

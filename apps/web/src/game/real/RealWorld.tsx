@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { generateAreaMissions } from "@civic/shared";
+import { generateAreaMissions, generateAreaPlanting } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { NO_MISSIONS, setAreaMissions } from "../missions/area";
 import { Litter } from "../world/Litter";
@@ -12,6 +12,9 @@ import { Selvi } from "../npc/Selvi";
 import { Elders } from "../npc/Elders";
 import { FocusMarker } from "../world/FocusMarker";
 import { RemotePlayers } from "../net/RemotePlayers";
+import { ParkBeds } from "../world/ParkBeds";
+import { Kavya } from "../npc/Kavya";
+import { setParkDrive } from "../missions/planting";
 import { useGame } from "../core/store";
 import { Player } from "../player/Player";
 import { setActiveWorld } from "../world/active";
@@ -43,24 +46,29 @@ export function RealWorld() {
     return w;
   }, [place, area]);
   const buildings = useMemo(() => (area ? areaBuildings(area) : []), [area]);
+  // The park's planting drive: the same beds for everyone, worked out as the server does.
+  const drive = useMemo(() => (area ? generateAreaPlanting(area, buildings) : null), [area, buildings]);
+  const keepClear = useMemo(() => (drive ? [...drive.spots, drive.host] : []), [drive]);
 
   useEffect(() => {
     if (!world || !area) return;
     // Missions start near where the player does, on this place's real streets.
     setAreaMissions(generateAreaMissions(area, buildings, [world.spawn.x, world.spawn.z]));
+    setParkDrive(drive);
     useProgress.getState().visitArea(`${area.tile.x}-${area.tile.y}`);
     useGame.getState().setReady(true);
     return () => {
       setAreaMissions(NO_MISSIONS);
+      setParkDrive(null);
     };
-  }, [world, area, buildings]);
+  }, [world, area, buildings, drive]);
 
   if (!area || !world) return null;
   return (
     <>
       <RealStreets area={area} />
       <RealBuildings buildings={buildings} />
-      <RealProps area={area} buildings={buildings} />
+      <RealProps area={area} buildings={buildings} keepClear={keepClear} />
       <Litter />
       <SortingStations />
       <Meena />
@@ -69,6 +77,8 @@ export function RealWorld() {
       <Elders />
       <FocusMarker />
       <RemotePlayers />
+      <ParkBeds />
+      <Kavya />
       <Player />
     </>
   );

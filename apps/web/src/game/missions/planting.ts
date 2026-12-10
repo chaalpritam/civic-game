@@ -1,41 +1,75 @@
 import { create } from "zustand";
-import { PLANTING, PLANT_PARK, TREE_SPOTS, treeSpotById, type MissionStatus } from "@civic/shared";
+import { PLANTING, type AreaPlanting, type AreaTreeSpot, type MissionStatus } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
 import { useNet } from "../net/store";
 import { sendToWorld } from "../net/useNetwork";
-import { sharedProgress, useSharedWorld } from "../net/world";
+import { useSharedWorld } from "../net/world";
 
 /**
- * Green Thiru Nagar Park: a multiplayer mission. The beds are shared by
- * everyone; the server decides when a sapling is planted. This module turns
- * the player's intentions into messages and rewards what the server reports.
+ * The planting drive in a real place's park: a multiplayer mission. The beds
+ * are shared by everyone in the area; the server decides when a sapling is
+ * planted. This module turns the player's intentions into messages and
+ * rewards what the server reports.
  */
-
-export const PLANT_ID = PLANT_PARK.id;
-export const PLANT_TITLE = PLANT_PARK.title;
-/** Kavya from the park committee, by the north–south path. */
-export const KAVYA = { x: 2.4, z: 12.6, rot: -Math.PI / 2 };
 
 const SAPLING_XP = 15;
 const TOGETHER_BONUS_XP = 10;
 
+/** The drive for the place being played (null where there's no park to plant). */
+export const useParkDrive = create<{ drive: AreaPlanting | null }>()(() => ({ drive: null }));
+export const parkDrive = () => useParkDrive.getState().drive;
+export const plantId = () => parkDrive()?.def.id ?? "";
+
+/** The room whose shared world holds this drive's beds: "<x>-<y>" from "<x>-<y>-plant". */
+const driveRoom = (d: AreaPlanting) => d.def.id.replace(/-plant$/, "");
+const spotById = (id: string): AreaTreeSpot | undefined => parkDrive()?.spots.find((s) => s.id === id);
+
+type Shared = ReturnType<typeof useSharedWorld.getState>;
+
+/** True when the shared world the server last sent is this park's area (not a neighbour's). */
+export function parkKnown(s: Shared = useSharedWorld.getState()) {
+  const d = parkDrive();
+  return !!d && s.known && s.area === driveRoom(d);
+}
+
+/** When a bed was planted, if it has been (as far as this player knows). */
+export function plantedAt(s: Shared, spot: string): number | undefined {
+  return parkKnown(s) ? s.planted[spot] : undefined;
+}
+
+/** Beds planted so far in this park. */
+export function treesPlanted(s: Shared = useSharedWorld.getState()) {
+  const d = parkDrive();
+  return d && parkKnown(s) ? d.spots.filter((t) => s.planted[t.id] !== undefined).length : 0;
+}
+
 /** The bed this player is planting right now, if any. */
 export const usePlanting = create<{ spot: string | null }>()(() => ({ spot: null }));
 
+/** A new place: a new park (or none), and nothing being planted. */
+export function setParkDrive(drive: AreaPlanting | null) {
+  stopPlanting();
+  useParkDrive.setState({ drive });
+}
+
 export function plantStatus(): MissionStatus {
-  return useProgress.getState().missions[PLANT_ID] ?? "available";
+  return useProgress.getState().missions[plantId()] ?? "available";
 }
 
 export function startPlantDrive() {
-  useProgress.getState().setMission(PLANT_ID, "active");
-  useGame.getState().showBanner({ kicker: "Multiplayer mission", title: PLANT_TITLE, detail: PLANT_PARK.summary });
+  const d = parkDrive();
+  if (!d) return;
+  useProgress.getState().setMission(d.def.id, "active");
+  useGame.getState().showBanner({ kicker: "Multiplayer mission", title: d.def.title, detail: d.def.summary });
 }
+
+const connected = () => useNet.getState().status === "online" && parkKnown();
 
 export function bedPrompt(spotId: string): string {
   if (usePlanting.getState().spot === spotId) return "Stop planting";
-  if (useNet.getState().status !== "online") return "Planting needs a connection to the neighbourhood";
+  if (!connected()) return "Planting needs a connection to the game server";
   const state = useSharedWorld.getState().planting[spotId];
   const helpers = state?.planters.length ?? 0;
   if (helpers > 0) return `Help plant (${helpers} planting)`;
@@ -45,11 +79,11 @@ export function bedPrompt(spotId: string): string {
 
 export function toggleBed(spotId: string) {
   if (usePlanting.getState().spot === spotId) return stopPlanting();
-  if (useNet.getState().status !== "online") {
+  if (!connected()) {
     useGame.getState().notify("You're offline. Planting is shared, so it needs the server.", "warn");
     return;
   }
-  const spot = treeSpotById(spotId);
+  const spot = spotById(spotId);
   if (!spot) return;
   stopPlanting();
   sendToWorld({ event: "plant", data: { spot: spotId, active: true } });
@@ -83,25 +117,25 @@ export function onTreePlanted(spot: string, by: string[]) {
   }
 }
 
-/** Finish the mission once every bed is planted: the reward goes to players who helped. */
+/** Finish the mission once every bed is planted: the reward goes to players who joined the drive. */
 export function checkPlantDrive() {
+  const d = parkDrive();
   const status = plantStatus();
-  if (status === "complete") return;
-  const shared = useSharedWorld.getState();
-  if (!shared.known || sharedProgress(shared).treesPlanted < TREE_SPOTS.length) return;
+  if (!d || status === "complete") return;
+  if (treesPlanted() < d.spots.length) return;
 
   const progress = useProgress.getState();
-  progress.setMission(PLANT_ID, "complete");
+  progress.setMission(d.def.id, "complete");
   if (status === "active" && progress.stats.saplingsPlanted > 0) {
     progress.addStat("missionsCompleted");
     useGame.getState().showBanner({
       kicker: "Mission complete",
       title: "The park is planted",
-      detail: "Every bed in Thiru Nagar Park has a young tree, and everyone can watch them grow.",
+      detail: `Every bed in ${d.park} has a young tree, and everyone can watch them grow.`,
     });
-    progress.addXp(PLANT_PARK.rewardXp, PLANT_TITLE);
+    progress.addXp(d.def.rewardXp, d.def.title);
   } else if (status === "active") {
-    useGame.getState().notify("Your neighbours finished planting the park.", "good");
+    useGame.getState().notify(`Your neighbours finished planting ${d.park}.`, "good");
   }
 }
 
@@ -109,9 +143,9 @@ export function checkPlantDrive() {
 export function updatePlanting() {
   const { spot } = usePlanting.getState();
   if (!spot) return;
-  const bed = treeSpotById(spot);
+  const bed = spotById(spot);
   const p = runtime.player.position;
   const away = !bed || Math.hypot(p.x - bed.x, p.z - bed.z) > PLANTING.range;
-  const done = useSharedWorld.getState().planted[spot] !== undefined;
-  if (!runtime.player.channel || away || done || useNet.getState().status !== "online") stopPlanting();
+  const done = plantedAt(useSharedWorld.getState(), spot) !== undefined;
+  if (!runtime.player.channel || away || done || !connected()) stopPlanting();
 }

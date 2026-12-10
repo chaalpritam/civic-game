@@ -2,15 +2,11 @@
 
 import { useEffect } from "react";
 import { useSharedWorld } from "../net/world";
-import { useRealWorld } from "../real/store";
-import { checkPlantDrive, updatePlanting } from "./planting";
+import { checkPlantDrive, updatePlanting, useParkDrive } from "./planting";
 
 /** Keeps the park planting mission in step with the player and the shared world. */
 export function usePlantingMission() {
-  const real = useRealWorld((s) => s.place !== null);
   useEffect(() => {
-    // The planting drive belongs to the story city's park.
-    if (real) return;
     let raf = 0;
     const tick = () => {
       updatePlanting();
@@ -18,10 +14,12 @@ export function usePlantingMission() {
     };
     tick();
     checkPlantDrive();
-    const off = useSharedWorld.subscribe(checkPlantDrive);
+    const offWorld = useSharedWorld.subscribe(checkPlantDrive);
+    const offDrive = useParkDrive.subscribe(checkPlantDrive);
     return () => {
       cancelAnimationFrame(raf);
-      off();
+      offWorld();
+      offDrive();
     };
-  }, [real]);
+  }, []);
 }
