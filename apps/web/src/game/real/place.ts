@@ -55,20 +55,25 @@ export function savedPlace(): RealPlace | null {
   }
 }
 
-export function savePlace(place: RealPlace | null) {
+export function savePlace(place: RealPlace) {
   if (typeof window === "undefined") return;
-  if (!place) localStorage.setItem(SAVED, "null");
-  else if (place.source === "city" || place.source === "search") {
+  if (place.source === "city" || place.source === "search") {
     localStorage.setItem(SAVED, JSON.stringify({ lat: place.lat, lon: place.lon, name: place.name, city: place.city, source: place.source }));
   }
 }
 
-/** True once a place has been chosen on this device (the story city counts). */
+/**
+ * True once a place has been chosen on this device. Someone who last chose
+ * the retired story city (saved as null) is asked again.
+ */
 export function hasChosenPlace(): boolean {
-  return typeof window !== "undefined" && localStorage.getItem(SAVED) !== null;
+  return savedPlace() !== null;
 }
 
-/** Where the game opens: a shared link first, then the last place chosen here; otherwise the story city. */
-export function initialPlace(): RealPlace | null {
-  return placeFromUrl() ?? savedPlace();
+/** Where to play before anyone has chosen: the first of the cities. */
+export const defaultPlace = (): RealPlace => placeAt(DEFAULT_CITY, DEFAULT_CITY.start, DEFAULT_CITY.name, "city");
+
+/** Where the game opens: a shared link first, then the last place chosen here, then the default. */
+export function initialPlace(): RealPlace {
+  return placeFromUrl() ?? savedPlace() ?? defaultPlace();
 }

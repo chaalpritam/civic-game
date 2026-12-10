@@ -6,7 +6,6 @@ import { api } from "../core/api";
 import { useRealWorld } from "../real/store";
 import { placeAt, type RealPlace } from "../real/place";
 import { deviceLocation, LOCATION_PROBLEM, type LocationProblem } from "../real/deviceLocation";
-import { NEIGHBOURHOOD } from "../world/layout";
 
 const SEARCH_DELAY_MS = 450;
 
@@ -39,7 +38,7 @@ function useSearch(query: string): Search {
   return search;
 }
 
-/** Where to play: the player's own location, a searched place, one of the cities, or the story city. */
+/** Where to play: the player's own location, a searched place, or one of the cities. */
 export function PlacePicker({ onClose, onChosen }: { onClose: () => void; onChosen?: () => void }) {
   const current = useRealWorld((s) => s.place);
   const [query, setQuery] = useState("");
@@ -57,7 +56,7 @@ export function PlacePicker({ onClose, onChosen }: { onClose: () => void; onChos
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const choose = (place: RealPlace | null) => {
+  const choose = (place: RealPlace) => {
     useRealWorld.getState().choose(place);
     onClose();
     onChosen?.();
@@ -72,7 +71,7 @@ export function PlacePicker({ onClose, onChosen }: { onClose: () => void; onChos
       .finally(() => setLocating(false));
   };
 
-  const isCurrent = (lat: number, lon: number) => current !== null && Math.abs(current.lat - lat) < 1e-4 && Math.abs(current.lon - lon) < 1e-4;
+  const isCurrent = (lat: number, lon: number) => Math.abs(current.lat - lat) < 1e-4 && Math.abs(current.lon - lon) < 1e-4;
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
@@ -128,14 +127,6 @@ export function PlacePicker({ onClose, onChosen }: { onClose: () => void; onChos
           <section>
             <p className="text-xs font-semibold tracking-[0.25em] text-white/60 uppercase">Or pick a city</p>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => choose(null)}
-                className={`rounded-xl border px-3 py-2.5 text-left transition hover:border-amber-300/70 hover:bg-white/5 ${current === null ? "border-amber-300 bg-amber-300/10" : "border-white/10"}`}
-              >
-                <span className="block font-bold">{NEIGHBOURHOOD} · story</span>
-                <span className="block text-xs text-white/60">Hand-built Chennai, with missions</span>
-              </button>
               {PLAY_CITIES.map((c) => (
                 <button
                   key={c.id}

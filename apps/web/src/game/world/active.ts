@@ -1,9 +1,5 @@
-import { neighbourhoodAt } from "@civic/shared";
-import { BOUNDS, SPAWN, groundY, locate } from "./layout";
-
 /**
- * The world the player is in: the hand-built story city, or a real place
- * built from map data. The player, HUD and maps ask this rather than a
+ * The world the player is in: a real place built from map data. The player, HUD and maps ask this rather than a
  * particular world's layout.
  */
 export interface ActiveWorld {
@@ -17,15 +13,16 @@ export interface ActiveWorld {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
-export const STORY_WORLD: ActiveWorld = {
-  spawn: SPAWN,
-  groundY,
-  locate,
-  district: (x) => neighbourhoodAt(x),
-  bounds: BOUNDS,
+/** Before a place has loaded: flat, empty ground. */
+const NOWHERE: ActiveWorld = {
+  spawn: { x: 0, y: 0, z: 0 },
+  groundY: () => 0,
+  locate: () => "",
+  district: () => ({ name: "", tagline: "" }),
+  bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
 };
 
-let current: ActiveWorld = STORY_WORLD;
+let current: ActiveWorld = NOWHERE;
 
 export const activeWorld = () => current;
 

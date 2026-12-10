@@ -5,19 +5,18 @@ import { useGame } from "../core/store";
 import { initialPlace, savePlace, type RealPlace } from "./place";
 
 /**
- * The real place being played, and its map area as it loads. `place` is null
- * in the story city.
+ * The real place being played, and its map area as it loads.
  */
 interface RealWorldStore {
-  place: RealPlace | null;
+  place: RealPlace;
   status: "idle" | "loading" | "ready" | "error";
   area: MapAreaData | null;
   error: string | null;
   /** Shown while loading takes longer than usual, e.g. while OpenStreetMap is busy. */
   note: string | null;
   load: () => Promise<void>;
-  /** Play somewhere else: a real place, or null for the story city. */
-  choose: (place: RealPlace | null) => void;
+  /** Play somewhere else. */
+  choose: (place: RealPlace) => void;
 }
 
 /** Waits between attempts: quick after a dropped connection, longer when OpenStreetMap is busy. */
@@ -56,7 +55,7 @@ export const useRealWorld = create<RealWorldStore>()((set, get) => ({
   note: null,
   load: async () => {
     const { place, status } = get();
-    if (!place || status === "loading" || status === "ready") return;
+    if (status === "loading" || status === "ready") return;
     set({ status: "loading", error: null, note: null });
     try {
       const area = await fetchArea(
@@ -85,5 +84,3 @@ export const useRealWorld = create<RealWorldStore>()((set, get) => ({
   },
 }));
 
-/** True when playing a real place rather than the story city. */
-export const isRealWorld = () => useRealWorld.getState().place !== null;

@@ -12,7 +12,7 @@ import { Selvi } from "../npc/Selvi";
 import { Elders } from "../npc/Elders";
 import { useGame } from "../core/store";
 import { Player } from "../player/Player";
-import { setActiveWorld, STORY_WORLD } from "../world/active";
+import { setActiveWorld } from "../world/active";
 import { areaBuildings } from "./buildings";
 import { RealBuildings } from "./RealBuildings";
 import { RealProps } from "./RealProps";
@@ -50,7 +50,6 @@ export function RealWorld() {
     useGame.getState().setReady(true);
     return () => {
       setAreaMissions(NO_MISSIONS);
-      setActiveWorld(STORY_WORLD);
     };
   }, [world, area, buildings]);
 

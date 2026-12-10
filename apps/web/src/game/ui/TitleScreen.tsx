@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useGame } from "../core/store";
-import { NEIGHBOURHOOD } from "../world/layout";
 import { ControlsList } from "./Key";
 import { resumeGame } from "./useInput";
 import { useRealWorld } from "../real/store";
@@ -17,13 +16,13 @@ export function TitleScreen() {
   const status = useRealWorld((s) => s.status);
   const error = useRealWorld((s) => s.error);
   const note = useRealWorld((s) => s.note);
-  const loadingLabel = place ? `Loading ${place.name}…` : "Loading city…";
+  const loadingLabel = `Loading ${place.name}…`;
   // First visit (and no shared link): start by asking where to play.
   const [picking, setPicking] = useState(() => !hasChosenPlace() && !placeFromUrl());
   return (
     <div className="absolute inset-0 flex items-end bg-gradient-to-r from-black/80 via-black/45 to-transparent sm:items-center">
       <div className="w-full max-w-xl px-8 pb-12 sm:px-16 sm:pb-0">
-        <p className="mb-3 text-xs font-semibold tracking-[0.35em] text-amber-300 uppercase">{place ? `${place.name} · ${place.city}` : `${NEIGHBOURHOOD} · Chennai`}</p>
+        <p className="mb-3 text-xs font-semibold tracking-[0.35em] text-amber-300 uppercase">{`${place.name} · ${place.city}`}</p>
         <h1 className="text-7xl leading-none font-black tracking-tight text-white sm:text-8xl">CIVIC</h1>
         <p className="mt-4 max-w-sm text-lg text-white/80">Explore the neighbourhood. Leave it better than you found it.</p>
 
@@ -38,19 +37,19 @@ export function TitleScreen() {
         </button>
 
         <p className="mt-4 text-sm text-white/75">
-          Playing in <span className="font-semibold text-white">{place ? `${place.name}, ${place.city}` : `${NEIGHBOURHOOD} (story)`}</span>
+          Playing in <span className="font-semibold text-white">{`${place.name}, ${place.city}`}</span>
           {" · "}
           <button type="button" onClick={() => setPicking(true)} className="font-semibold text-amber-300 underline-offset-4 hover:underline">
             Change place
           </button>
         </p>
 
-        {place && status === "loading" && (
+        {status === "loading" && (
           <p className="mt-4 max-w-sm text-sm text-white/60">
             {note ?? "Building the streets from OpenStreetMap. The first visit to a place can take up to a minute."}
           </p>
         )}
-        {place && status === "error" && (
+        {status === "error" && (
           <p className="mt-4 max-w-sm text-sm text-amber-200">
             {error}{" "}
             <button type="button" onClick={() => void useRealWorld.getState().load()} className="font-semibold underline underline-offset-4">
