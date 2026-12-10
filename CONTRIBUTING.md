@@ -2,6 +2,8 @@
 
 Thanks for helping out. Bug reports, ideas for new civic activities, fixes and features are all welcome.
 
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Before you start
 
 - **Found a bug?** Open an issue. Say what you did, what you expected and what happened instead. Include the place you were playing (a city, or a `?place=` or `?at=` link) and your browser.
