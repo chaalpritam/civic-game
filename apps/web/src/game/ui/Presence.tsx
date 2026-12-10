@@ -1,19 +1,21 @@
 "use client";
 
 import { useNet } from "../net/store";
+import { useGame } from "../core/store";
 
-/** Connection and how many people are in the neighbourhood. */
+/** Connection, and how many people are in this area. */
 export function PresencePill() {
   const status = useNet((s) => s.status);
   const others = useNet((s) => Object.keys(s.players).length);
   const you = useNet((s) => s.you);
+  const district = useGame((s) => s.district);
 
   const dot = status === "online" ? "bg-emerald-400" : status === "connecting" ? "bg-amber-400 animate-pulse" : "bg-white/40";
   const text =
     status === "online"
       ? others === 0
-        ? "Only you in Thiru Nagar"
-        : `${others + 1} citizens online`
+        ? `Only you in ${district || "this area"}`
+        : `${others + 1} citizens here`
       : status === "connecting"
         ? "Connecting…"
         : "Offline · playing solo";

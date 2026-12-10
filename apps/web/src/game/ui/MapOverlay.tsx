@@ -5,7 +5,7 @@ import { runtime } from "../core/runtime";
 import { ATTRIBUTION } from "@civic/shared";
 import { activeWorld } from "../world/active";
 import { Key } from "./Key";
-import { PlayerArrow, arrowTransform } from "./MapLayers";
+import { OtherPlayers, PlayerArrow, arrowTransform } from "./MapLayers";
 import { RealMapLayer } from "./RealMapLayer";
 import { AreaMissionMarkers } from "./AreaMissionMarkers";
 import { useRealWorld } from "../real/store";
@@ -62,6 +62,7 @@ export function MapOverlay() {
         >
           <RealMapLayer />
           <AreaMissionMarkers />
+          <OtherPlayers labels />
           <PlayerArrow ref={arrow} />
         </svg>
       </div>

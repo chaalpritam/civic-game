@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
-import { PlayerArrow, arrowTransform } from "./MapLayers";
+import { OtherPlayers, PlayerArrow, arrowTransform } from "./MapLayers";
 import { RealMapLayer } from "./RealMapLayer";
 import { AreaMissionMarkers } from "./AreaMissionMarkers";
 
@@ -41,6 +41,7 @@ export function MiniMap() {
       <svg ref={svg} className="h-full w-full">
         <RealMapLayer labels={false} />
         <AreaMissionMarkers />
+        <OtherPlayers />
         <PlayerArrow ref={arrow} />
       </svg>
       <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[10px] font-black text-amber-300">
