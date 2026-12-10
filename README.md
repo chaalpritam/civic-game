@@ -141,6 +141,10 @@ packages/shared/src Shared rules, with tests next to them (*.test.ts)
 
 **Known limit:** community challenge contributions are reported by the client. A per-player cap, rate limits and an Origin check keep things fair among ordinary players, but they won't stop someone scripting many accounts.
 
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, the code guidelines and how to open a pull request.
+
 ## Attribution
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database Licence. The game shows this credit wherever it draws map data.
