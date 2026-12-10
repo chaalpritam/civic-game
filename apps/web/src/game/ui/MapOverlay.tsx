@@ -9,6 +9,7 @@ import { OtherPlayers, PlayerArrow, arrowTransform } from "./MapLayers";
 import { RealMapLayer } from "./RealMapLayer";
 import { AreaMissionMarkers } from "./AreaMissionMarkers";
 import { useRealWorld } from "../real/store";
+import { useNeighbours } from "../real/neighbours";
 
 const PAD = 6;
 
@@ -17,7 +18,15 @@ export function MapOverlay() {
   const arrow = useRef<SVGGElement>(null);
   const place = useRef<HTMLSpanElement>(null);
   const real = useRealWorld((s) => s.place);
-  const b = activeWorld().bounds;
+  // The home area, grown to take in any neighbouring areas loaded around it.
+  const neighbours = useNeighbours((s) => s.loaded);
+  const b = { ...activeWorld().bounds };
+  for (const n of Object.values(neighbours)) {
+    b.minX = Math.min(b.minX, n.offset[0]);
+    b.minZ = Math.min(b.minZ, n.offset[1]);
+    b.maxX = Math.max(b.maxX, n.offset[0] + n.data.size[0]);
+    b.maxZ = Math.max(b.maxZ, n.offset[1] + n.data.size[1]);
+  }
   const viewBox = `${b.minX - PAD} ${b.minZ - PAD} ${b.maxX - b.minX + PAD * 2} ${b.maxZ - b.minZ + PAD * 2}`;
   const aspect = (b.maxX - b.minX + PAD * 2) / (b.maxZ - b.minZ + PAD * 2);
 

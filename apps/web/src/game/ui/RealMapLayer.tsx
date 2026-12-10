@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { MapAreaData, MapRoad, Point } from "@civic/shared";
 import { areaBuildings } from "../real/buildings";
 import { useRealWorld } from "../real/store";
+import { useNeighbours } from "../real/neighbours";
 
 /**
  * SVG map of a real place, drawn from its map data. World x/z map to SVG x/y; north is up (−z).
@@ -116,5 +117,17 @@ function Layer({ area, labels }: { area: MapAreaData; labels: boolean }) {
 /** Roads, parks, water and buildings of the real place being played; street names when labels is set. */
 export function RealMapLayer({ labels = true }: { labels?: boolean }) {
   const area = useRealWorld((s) => s.area);
-  return area ? <Layer area={area} labels={labels} /> : null;
+  const neighbours = useNeighbours((s) => s.loaded);
+  if (!area) return null;
+  return (
+    <>
+      {/* Neighbouring areas loaded so far, each at its place beside the home area. */}
+      {Object.values(neighbours).map((n) => (
+        <g key={n.id} transform={`translate(${n.offset[0]} ${n.offset[1]})`}>
+          <Layer area={n.data} labels={labels} />
+        </g>
+      ))}
+      <Layer area={area} labels={labels} />
+    </>
+  );
 }
