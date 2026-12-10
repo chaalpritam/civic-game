@@ -6,7 +6,7 @@ export default function CheckEmailPage() {
   return (
     <AuthShell kicker="Account" title="Check your email">
       <p className="text-white/75">
-        We sent you a sign-in link. Open it on this device to come back to Thiru Nagar signed in. It expires in 24
+        We sent you a sign-in link. Open it on this device to come back to the game signed in. It expires in 24
         hours.
       </p>
       {dev && (

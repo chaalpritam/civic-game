@@ -88,7 +88,7 @@ export function magicLinkEmail(to: string, url: string): OutgoingEmail {
     text: `Sign in to CIVIC\n\n${url}\n\nThis link expires in 24 hours. If you did not ask for it, ignore this email.\n`,
     html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px">
   <h1 style="font-size:28px;margin:0 0 8px">CIVIC</h1>
-  <p style="color:#444">Tap the button to sign in on <b>${host}</b> and keep your progress in Thiru Nagar.</p>
+  <p style="color:#444">Tap the button to sign in on <b>${host}</b> and keep your progress in CIVIC.</p>
   <p><a href="${url}" style="display:inline-block;background:#fbbf24;color:#000;font-weight:700;padding:12px 24px;border-radius:10px;text-decoration:none">Sign in</a></p>
   <p style="color:#888;font-size:13px">This link expires in 24 hours. If you did not ask for it, ignore this email.</p>
 </div>`,

@@ -63,7 +63,7 @@ export default async function SignInPage({
   return (
     <AuthShell kicker="Account" title="Save your progress">
       <p className="text-white/75">
-        Sign in to keep your XP, achievements and the changes you make to Thiru Nagar across devices.
+        Sign in to keep your XP, achievements and the streets you've cleaned up across devices.
       </p>
 
       {error && (

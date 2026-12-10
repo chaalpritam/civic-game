@@ -55,7 +55,7 @@ export const useProgress = create<ProgressStore>()((set, get) => ({
     ui.notify(`+${amount} XP · ${reason}`, "good");
     const after = levelForXp(xp);
     if (after > before) {
-      ui.showBanner({ kicker: "Level up", title: `Level ${after}`, detail: "Thiru Nagar is starting to notice you." });
+      ui.showBanner({ kicker: "Level up", title: `Level ${after}`, detail: "The neighbourhood is starting to notice you." });
     }
   },
   setMission: (id, status) => set((s) => ({ missions: { ...s.missions, [id]: status } })),
