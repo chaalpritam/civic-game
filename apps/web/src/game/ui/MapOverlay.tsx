@@ -2,18 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
-import { ATTRIBUTION, CURRENT_CITY } from "@civic/shared";
+import { ATTRIBUTION } from "@civic/shared";
 import { activeWorld } from "../world/active";
 import { Key } from "./Key";
-import {
-  CityLayer,
-  MissionMarkers,
-  NoticeMarker,
-  OtherPlayers,
-  PlayerArrow,
-  arrowTransform,
-} from "./MapLayers";
-import { NeighbourhoodPanel } from "./NeighbourhoodPanel";
+import { PlayerArrow, arrowTransform } from "./MapLayers";
 import { RealMapLayer } from "./RealMapLayer";
 import { AreaMissionMarkers } from "./AreaMissionMarkers";
 import { useRealWorld } from "../real/store";
@@ -54,7 +46,7 @@ export function MapOverlay() {
             Map
           </p>
           <h2 className="text-3xl font-black">
-            {real ? `${real.name}, ${real.city}` : CURRENT_CITY.name}
+            {`${real.name}, ${real.city}`}
           </h2>
         </div>
         <p className="text-sm text-white/70">
@@ -68,69 +60,27 @@ export function MapOverlay() {
           style={{ aspectRatio: aspect }}
           className="max-h-[70vh] w-full min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#22252a] shadow-2xl"
         >
-          {real ? (
-            <>
-              <RealMapLayer />
-              <AreaMissionMarkers />
-            </>
-          ) : (
-            <>
-              <CityLayer />
-              <NoticeMarker />
-              <MissionMarkers />
-              <OtherPlayers labels />
-            </>
-          )}
+          <RealMapLayer />
+          <AreaMissionMarkers />
           <PlayerArrow ref={arrow} />
         </svg>
-        {!real && (
-          <div className="hidden shrink-0 lg:block">
-            <NeighbourhoodPanel />
-          </div>
-        )}
       </div>
 
-      {real ? (
-        <div className="flex items-center gap-6 text-sm text-white/70">
-          <span>Map data {ATTRIBUTION}</span>
-          <span className="flex items-center gap-2">
-            <Key wide>Tab</Key> Close map
-          </span>
-        </div>
-      ) : (
-        <div className="flex items-center gap-6 text-sm text-white/70">
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-full bg-amber-400" />{" "}
-            Notice board
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-amber-400" />{" "}
-            Mission
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-sky-400" />{" "}
-            Other citizens
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm bg-emerald-600" />
-            <span className="-ml-1.5 inline-block h-3 w-3 rounded-sm bg-blue-600" />{" "}
-            Sorting bins
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm bg-blue-800 text-[9px] font-black text-white">
-              B
-            </span>{" "}
-            Bus stop
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border border-white bg-green-700" />{" "}
-            Cycle stand
-          </span>
-          <span className="flex items-center gap-2">
-            <Key wide>Tab</Key> Close map
-          </span>
-        </div>
-      )}
+      <div className="flex items-center gap-6 text-sm text-white/70">
+        <span className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-amber-400" />{" "}
+          Mission
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="inline-block h-3 w-3 rounded-sm bg-emerald-600" />
+          <span className="-ml-1.5 inline-block h-3 w-3 rounded-sm bg-blue-600" />{" "}
+          Sorting bins
+        </span>
+        <span>Map data {ATTRIBUTION}</span>
+        <span className="flex items-center gap-2">
+          <Key wide>Tab</Key> Close map
+        </span>
+      </div>
     </div>
   );
 }

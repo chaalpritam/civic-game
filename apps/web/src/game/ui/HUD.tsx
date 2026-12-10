@@ -5,24 +5,19 @@ import { useGame, type Toast } from "../core/store";
 import { ATTRIBUTION, levelForXp, xpForLevel } from "@civic/shared";
 import { useRealWorld } from "../real/store";
 import { useProgress } from "../core/progress";
-import { NEIGHBOURHOOD } from "../world/layout";
 import { Key } from "./Key";
 import { MissionTracker } from "./MissionTracker";
 import { MiniMap } from "./MiniMap";
-import { PresencePill } from "./Presence";
-import { ChallengeBar } from "./ChallengeBar";
 
 export function HUD() {
-  // Real places have no shared room or challenge yet; those come in a later phase.
-  const real = useRealWorld((s) => s.place !== null);
   return (
     <div className="pointer-events-none absolute inset-0 text-white">
       <Location />
-      {!real && <PresencePill />}
-      {!real && <ChallengeBar />}
       <XpBar />
       <MissionTracker />
-      {real && <p className="absolute right-6 bottom-3 text-[10px] text-white/70 drop-shadow">Map data {ATTRIBUTION}</p>}
+      <p className="absolute right-6 bottom-3 text-[10px] text-white/70 drop-shadow">
+        Map data {ATTRIBUTION}
+      </p>
       <MiniMap />
       <Toasts />
       <BannerView />
@@ -37,11 +32,17 @@ export function HUD() {
 
 function Location() {
   const location = useGame((s) => s.location);
-  const district = useGame((s) => s.district) || NEIGHBOURHOOD;
+  const placeName = useRealWorld((s) => s.place.name);
+  const district = useGame((s) => s.district) || placeName;
   return (
     <div className="absolute top-5 left-6 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
-      <p className="text-[11px] font-semibold tracking-[0.3em] text-amber-300 uppercase">{district}</p>
-      <p key={location} className="animate-[fadeIn_0.4s_ease-out] text-lg font-bold">
+      <p className="text-[11px] font-semibold tracking-[0.3em] text-amber-300 uppercase">
+        {district}
+      </p>
+      <p
+        key={location}
+        className="animate-[fadeIn_0.4s_ease-out] text-lg font-bold"
+      >
         {location}
       </p>
     </div>
@@ -58,14 +59,19 @@ function XpBar() {
     <div className="absolute top-5 right-6 flex items-center gap-3 drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]">
       <div className="text-right">
         <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-amber-400 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+          <div
+            className="h-full rounded-full bg-amber-400 transition-[width] duration-500"
+            style={{ width: `${pct}%` }}
+          />
         </div>
         <p className="mt-1 font-mono text-[11px] text-white/75">
           {xp} / {ceil} XP
         </p>
       </div>
       <div className="flex h-11 w-11 flex-col items-center justify-center rounded-full border-2 border-amber-400 bg-black/50 leading-none">
-        <span className="text-[8px] font-bold tracking-widest text-amber-300">LVL</span>
+        <span className="text-[8px] font-bold tracking-widest text-amber-300">
+          LVL
+        </span>
         <span key={level} className="animate-[fadeIn_0.4s] text-lg font-black">
           {level}
         </span>
@@ -91,7 +97,9 @@ function DialogPanel() {
   if (!dialog) return null;
   return (
     <div className="absolute bottom-10 left-1/2 w-[min(92vw,560px)] -translate-x-1/2 animate-[rise_0.25s_ease-out] rounded-2xl border border-white/10 bg-[#13201b]/90 p-6 shadow-2xl backdrop-blur">
-      <h3 className="text-xs font-semibold tracking-[0.3em] text-amber-300 uppercase">{dialog.title}</h3>
+      <h3 className="text-xs font-semibold tracking-[0.3em] text-amber-300 uppercase">
+        {dialog.title}
+      </h3>
       <div className="mt-3 space-y-2 text-[15px] leading-relaxed text-white/90">
         {dialog.body.map((line, i) => (
           <p key={i}>{line}</p>
@@ -152,7 +160,8 @@ function Fps() {
     const tick = (now: number) => {
       frames++;
       if (now - last >= 500) {
-        if (el.current) el.current.textContent = `${Math.round((frames * 1000) / (now - last))} FPS`;
+        if (el.current)
+          el.current.textContent = `${Math.round((frames * 1000) / (now - last))} FPS`;
         frames = 0;
         last = now;
       }
@@ -162,7 +171,12 @@ function Fps() {
     return () => cancelAnimationFrame(raf);
   }, [show]);
   if (!show) return null;
-  return <span ref={el} className="absolute right-6 bottom-5 font-mono text-xs text-white/80" />;
+  return (
+    <span
+      ref={el}
+      className="absolute right-6 bottom-5 font-mono text-xs text-white/80"
+    />
+  );
 }
 
 function LocklessHint() {
@@ -199,7 +213,9 @@ function ToastItem({ toast }: { toast: Toast }) {
     return () => clearTimeout(timer);
   }, [toast.id, dismiss]);
   return (
-    <div className={`animate-[fadeIn_0.2s_ease-out] rounded-full border bg-black/65 px-4 py-1.5 text-sm font-semibold backdrop-blur ${TONE[toast.tone]}`}>
+    <div
+      className={`animate-[fadeIn_0.2s_ease-out] rounded-full border bg-black/65 px-4 py-1.5 text-sm font-semibold backdrop-blur ${TONE[toast.tone]}`}
+    >
       {toast.text}
     </div>
   );
@@ -215,10 +231,17 @@ function BannerView() {
   }, [banner, next]);
   if (!banner) return null;
   return (
-    <div key={banner.title} className="absolute top-[22%] left-1/2 w-max max-w-[90vw] -translate-x-1/2 animate-[pop_0.45s_cubic-bezier(.2,1.4,.4,1)] text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
-      <p className="text-sm font-bold tracking-[0.4em] text-amber-300 uppercase">{banner.kicker}</p>
+    <div
+      key={banner.title}
+      className="absolute top-[22%] left-1/2 w-max max-w-[90vw] -translate-x-1/2 animate-[pop_0.45s_cubic-bezier(.2,1.4,.4,1)] text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
+    >
+      <p className="text-sm font-bold tracking-[0.4em] text-amber-300 uppercase">
+        {banner.kicker}
+      </p>
       <p className="mt-1 text-5xl font-black tracking-tight">{banner.title}</p>
-      {banner.detail && <p className="mt-2 text-lg text-white/85">{banner.detail}</p>}
+      {banner.detail && (
+        <p className="mt-2 text-lg text-white/85">{banner.detail}</p>
+      )}
     </div>
   );
 }

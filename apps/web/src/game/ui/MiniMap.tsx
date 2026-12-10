@@ -3,25 +3,16 @@
 import { useEffect, useRef } from "react";
 import { runtime } from "../core/runtime";
 import { useGame } from "../core/store";
-import {
-  CityLayer,
-  MissionMarkers,
-  NoticeMarker,
-  OtherPlayers,
-  PlayerArrow,
-  arrowTransform,
-} from "./MapLayers";
+import { PlayerArrow, arrowTransform } from "./MapLayers";
 import { RealMapLayer } from "./RealMapLayer";
 import { AreaMissionMarkers } from "./AreaMissionMarkers";
-import { useRealWorld } from "../real/store";
 
-/** Metres of the city shown across the mini-map. */
+/** Metres of the place shown across the mini-map. */
 const SPAN = 70;
 
 /** Small north-up map in the corner that follows the player. */
 export function MiniMap() {
   const hidden = useGame((s) => s.settings.hideMinimap);
-  const real = useRealWorld((s) => s.place !== null);
   const svg = useRef<SVGSVGElement>(null);
   const arrow = useRef<SVGGElement>(null);
 
@@ -48,19 +39,8 @@ export function MiniMap() {
   return (
     <div className="absolute right-6 bottom-12 h-40 w-40 overflow-hidden rounded-full border-2 border-white/25 bg-[#22252a] shadow-xl">
       <svg ref={svg} className="h-full w-full">
-        {real ? (
-          <>
-            <RealMapLayer labels={false} />
-            <AreaMissionMarkers />
-          </>
-        ) : (
-          <>
-            <CityLayer labels={false} />
-            <NoticeMarker />
-            <MissionMarkers />
-            <OtherPlayers />
-          </>
-        )}
+        <RealMapLayer labels={false} />
+        <AreaMissionMarkers />
         <PlayerArrow ref={arrow} />
       </svg>
       <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[10px] font-black text-amber-300">
