@@ -12,6 +12,11 @@ import { useSharedWorld } from "./world";
 import { onTreePlanted } from "../missions/planting";
 import { onChallengeUpdate } from "../missions/community";
 import { WorldSocket, worldSocketUrl } from "./socket";
+import { placeKey } from "../real/place";
+import { roomAt, roomOffset } from "../real/areas";
+
+/** Fewest milliseconds between asking to change rooms (the server allows one a second). */
+const ENTER_INTERVAL_MS = 1200;
 
 /** The live connection, for code outside React (missions, the player). */
 export let worldSocket: WorldSocket | null = null;
@@ -20,10 +25,11 @@ export function sendToWorld(msg: ClientMessage) {
   worldSocket?.send(msg);
 }
 
-/** The local player's state as sent to the server. */
-function localState(): NetState {
+/** The local player's state as sent to the server: in the local metres of the room's area. */
+function localState(room: string): NetState {
   const p = runtime.player;
-  return { p: [p.position.x, p.position.y, p.position.z], f: p.facing, s: p.speed, a: p.action };
+  const [ox, oz] = roomOffset(room);
+  return { p: [p.position.x - ox, p.position.y, p.position.z - oz], f: p.facing, s: p.speed, a: p.action };
 }
 
 function changed(a: NetState | null, b: NetState) {
@@ -36,24 +42,39 @@ function changed(a: NetState | null, b: NetState) {
   );
 }
 
-/** Connect to the neighbourhood server while the game is open, and share the player's movement. */
+/**
+ * Connect to the game server while a place is open: join the room of the area
+ * the player is in, move to a neighbouring area's room as they walk into it,
+ * and share their movement with everyone there.
+ */
 export function useNetwork() {
-  const real = useRealWorld((s) => s.place !== null);
+  const place = useRealWorld((s) => placeKey(s.place));
+  const ready = useGame((s) => s.ready);
   useEffect(() => {
-    // Real places get multiplayer rooms of their own in a later phase; until then they're single-player.
-    if (real) return;
-    const socket = new WorldSocket(worldSocketUrl(), (status) => {
-      useNet.setState(status === "online" ? { status } : { status, players: {} });
-      if (status !== "online") clearRemotes();
-    });
+    if (!ready) return;
+    const here = () => roomAt(runtime.player.position.x, runtime.player.position.z);
+    const socket = new WorldSocket(
+      () => worldSocketUrl(here()),
+      (status) => {
+        useNet.setState(status === "online" ? { status } : { status, players: {}, area: null });
+        if (status !== "online") clearRemotes();
+      },
+    );
     worldSocket = socket;
+
+    let last: NetState | null = null;
+    let lastAt = 0;
+    let enteredAt = 0;
 
     const offs = [
       socket.on("notice", ({ message }) => useGame.getState().notify(message, "warn")),
-      socket.on("welcome", ({ you, players, world }) => {
-        useNet.setState({ you, players: Object.fromEntries(players.map((p) => [p.id, p])) });
+      // Joined a room: on connecting, or after walking into another area.
+      socket.on("welcome", ({ area, you, players, world }) => {
+        clearRemotes();
+        useNet.setState({ you, area, players: Object.fromEntries(players.map((p) => [p.id, p])) });
         socket.send({ event: "appearance", data: useProgress.getState().appearance });
-        useSharedWorld.setState({ known: true, ...world });
+        useSharedWorld.setState({ known: true, area, ...world });
+        last = null;
       }),
       socket.on("planting", ({ spot, state }) => {
         useSharedWorld.setState((s) => {
@@ -74,12 +95,15 @@ export function useNetwork() {
       }),
       socket.on("joined", (player) => {
         useNet.setState((s) => ({ players: { ...s.players, [player.id]: player } }));
-        useGame.getState().notify(`${player.name} arrived in Thiru Nagar`);
+        useGame.getState().notify(`${player.name} is nearby`);
       }),
       socket.on("appearance", ({ id, appearance }) => {
         useNet.setState((s) => (s.players[id] ? { players: { ...s.players, [id]: { ...s.players[id], appearance } } } : s));
       }),
-      socket.on("snapshot", ({ t, rows }) => pushSnapshot(t, rows, useNet.getState().you?.id ?? null)),
+      socket.on("snapshot", ({ t, rows }) => {
+        const { you, area } = useNet.getState();
+        if (area) pushSnapshot(t, rows, you?.id ?? null, roomOffset(area));
+      }),
       socket.on("left", ({ id }) => {
         forgetRemote(id);
         const name = useNet.getState().players[id]?.name;
@@ -94,12 +118,17 @@ export function useNetwork() {
 
     // Send at SEND_HZ when something changed, and at least once a second so
     // newcomers see players who are standing still.
-    let last: NetState | null = null;
-    let lastAt = 0;
     const sender = setInterval(() => {
-      if (!socket.open || !useNet.getState().you) return;
-      const state = localState();
+      const { you, area } = useNet.getState();
+      if (!socket.open || !you || !area) return;
+      // Walked into another area: ask to move to its room.
       const now = performance.now();
+      const room = here();
+      if (room !== area && now - enteredAt > ENTER_INTERVAL_MS) {
+        socket.send({ event: "enter", data: { area: room } });
+        enteredAt = now;
+      }
+      const state = localState(area);
       if (!changed(last, state) && now - lastAt < 1000) return;
       socket.send({ event: "move", data: state });
       last = state;
@@ -123,5 +152,5 @@ export function useNetwork() {
       socket.close();
       worldSocket = null;
     };
-  }, [real]);
+  }, [place, ready]);
 }

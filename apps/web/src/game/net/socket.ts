@@ -3,15 +3,15 @@ import type { ClientMessage, ServerData, ServerEvent, ServerMessage } from "@civ
 export type NetStatus = "connecting" | "online" | "offline";
 
 /**
- * The game server's WebSocket URL. By default the same origin as the page
- * (/api/v1/ws, proxied to the API like the REST calls), so the session
- * cookie identifies the player. NEXT_PUBLIC_WS_URL overrides it.
+ * The game server's WebSocket URL for joining an area's room. By default the
+ * same origin as the page (/api/v1/ws, proxied to the API like the REST
+ * calls), so the session cookie identifies the player. NEXT_PUBLIC_WS_URL
+ * overrides the base. Only the area's tile id is sent, never a location.
  */
-export function worldSocketUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_WS_URL;
-  if (configured) return configured;
+export function worldSocketUrl(area: string): string {
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
-  return `${scheme}//${location.host}/api/v1/ws`;
+  const base = process.env.NEXT_PUBLIC_WS_URL || `${scheme}//${location.host}/api/v1/ws`;
+  return `${base}?area=${encodeURIComponent(area)}`;
 }
 
 type Handler = (data: never) => void;
@@ -25,14 +25,15 @@ export class WorldSocket {
   private stopped = false;
 
   constructor(
-    private readonly url: string,
+    /** Worked out on each (re)connect, so a dropped player rejoins the area they are in now. */
+    private readonly url: () => string,
     private readonly onStatus: (status: NetStatus) => void,
   ) {}
 
   connect() {
     this.stopped = false;
     this.onStatus("connecting");
-    const ws = new WebSocket(this.url);
+    const ws = new WebSocket(this.url());
     this.ws = ws;
     ws.onopen = () => {
       this.attempt = 0;

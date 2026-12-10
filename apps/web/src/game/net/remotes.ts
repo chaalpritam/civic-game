@@ -31,7 +31,8 @@ const buffers = new Map<string, Sample[]>();
 /** Smoothed (local clock − server clock − latency), so server times map onto local time. */
 let clockOffset: number | null = null;
 
-export function pushSnapshot(t: number, rows: SnapshotRow[], selfId: string | null) {
+/** Rows arrive in the room's local metres; `shift` moves them into the game's. */
+export function pushSnapshot(t: number, rows: SnapshotRow[], selfId: string | null, shift: [number, number] = [0, 0]) {
   const offset = Date.now() - t;
   clockOffset = clockOffset === null ? offset : clockOffset + (offset - clockOffset) * 0.1;
   for (const row of rows) {
@@ -40,7 +41,7 @@ export function pushSnapshot(t: number, rows: SnapshotRow[], selfId: string | nu
     let buf = buffers.get(id);
     if (!buf) buffers.set(id, (buf = []));
     if (buf.length && buf[buf.length - 1].t >= t) continue;
-    buf.push({ t, x: state.p[0], y: state.p[1], z: state.p[2], f: state.f, s: state.s, a: state.a });
+    buf.push({ t, x: state.p[0] + shift[0], y: state.p[1], z: state.p[2] + shift[1], f: state.f, s: state.s, a: state.a });
     if (buf.length > MAX_SAMPLES) buf.shift();
   }
 }

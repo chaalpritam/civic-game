@@ -9,6 +9,8 @@ import { TREE_SPOTS, type ChallengeState, type PlantingState, type SharedProgres
 interface SharedWorldStore {
   /** False until the server has sent the world (offline play shows the park as it was). */
   known: boolean;
+  /** The area this is the shared world of. */
+  area: string | null;
   planted: Record<string, number>;
   planting: Record<string, PlantingState>;
   challenge: ChallengeState | null;
@@ -16,6 +18,7 @@ interface SharedWorldStore {
 
 export const useSharedWorld = create<SharedWorldStore>()(() => ({
   known: false,
+  area: null,
   planted: {},
   planting: {},
   challenge: null,

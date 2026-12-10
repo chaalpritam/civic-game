@@ -1,4 +1,4 @@
-import { COMMUNITY_CHALLENGE, type ChallengeState } from "@civic/shared";
+import { areaChallenge, type ChallengeState } from "@civic/shared";
 import { useProgress } from "../core/progress";
 import { useGame } from "../core/store";
 import { useNet } from "../net/store";
@@ -7,9 +7,11 @@ import { useSharedWorld } from "../net/world";
 
 /**
  * The community challenge: every player's correctly sorted waste counts
- * toward one neighbourhood goal. The server keeps the total and each
- * player's (capped) share; the client reports sorts and celebrates.
+ * toward one goal for the area they are in. The server keeps the total and
+ * each player's (capped) share; the client reports sorts and celebrates.
  */
+
+const challengeDef = () => areaChallenge(useSharedWorld.getState().area ?? "");
 
 const COMPLETION_XP = 50;
 
@@ -17,7 +19,7 @@ const COMPLETION_XP = 50;
 export function contributeSort() {
   const { challenge } = useSharedWorld.getState();
   if (useNet.getState().status !== "online" || !challenge || challenge.completedAt !== null) return;
-  if (challenge.yours >= COMMUNITY_CHALLENGE.perPlayerCap) return;
+  if (challenge.yours >= challengeDef().perPlayerCap) return;
   sendToWorld({ event: "contribute", data: { challenge: challenge.id } });
 }
 
@@ -27,12 +29,13 @@ export function onChallengeUpdate(prev: ChallengeState | null, next: ChallengeSt
   const ui = useGame.getState();
   if (prev && next.id === prev.id && next.yours > prev.yours) {
     progress.addStat("challengeContributions", next.yours - prev.yours);
-    if (next.yours === COMMUNITY_CHALLENGE.perPlayerCap && next.completedAt === null) {
-      ui.notify("You've done your share for Swachh Thiru Nagar. Bring a friend to finish it!", "good");
+    if (next.yours === challengeDef().perPlayerCap && next.completedAt === null) {
+      ui.notify("You've done your share of the sorting here. Bring a friend to finish it!", "good");
     }
   }
   if (prev && prev.completedAt === null && next.completedAt !== null) {
-    ui.showBanner({ kicker: "Community challenge complete", title: COMMUNITY_CHALLENGE.title, detail: COMMUNITY_CHALLENGE.reward });
-    if (next.yours > 0) progress.addXp(COMPLETION_XP, `${COMMUNITY_CHALLENGE.title}: thank you for helping`);
+    const def = challengeDef();
+    ui.showBanner({ kicker: "Community challenge complete", title: def.title, detail: def.reward });
+    if (next.yours > 0) progress.addXp(COMPLETION_XP, `${def.title}: thank you for helping`);
   }
 }
