@@ -10,10 +10,11 @@ import type { MissionDef } from "./missions";
  * point, so a place offers the same missions on every visit and device.
  */
 
-export type AreaMissionKind = "clean" | "clear" | "cross";
+/** The kinds of mission a real place offers; "plant" is the shared drive in its park (see areaplanting). */
+export type AreaMissionKind = "clean" | "clear" | "cross" | "plant";
 
 /** Mission ids name their area: "<tile x>-<tile y>-<kind>". */
-export const AREA_MISSION_ID = /^\d{1,7}-\d{1,7}-(clean|clear|cross)$/;
+export const AREA_MISSION_ID = /^\d{1,7}-\d{1,7}-(clean|clear|cross|plant)$/;
 export const areaMissionId = (tile: TileId, kind: AreaMissionKind) => `${tile.x}-${tile.y}-${kind}`;
 
 export const LITTER_TYPE_IDS = ["bottle", "packet", "cup", "can", "peel", "coconut", "leaf", "food"] as const;

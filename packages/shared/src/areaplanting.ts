@@ -1,8 +1,7 @@
 import { FOOTPATH_WIDTH, buildingLookup, isDriven, nearestRoad, pointInRing, seededRandom } from "./areaquery";
-import type { TileId } from "./geo";
 import type { MapArea, MapAreaData, MapBuilding, Point } from "./mapdata";
 import type { MissionDef } from "./missions";
-import type { Spot } from "./areamissions";
+import { areaMissionId, type Spot } from "./areamissions";
 
 /**
  * The shared planting drive for a real place: empty beds in its biggest park,
@@ -26,8 +25,6 @@ export interface AreaPlanting {
   host: Spot;
 }
 
-export const PLANTING_MISSION_ID = /^\d{1,7}-\d{1,7}-plant$/;
-export const plantingMissionId = (tile: TileId) => `${tile.x}-${tile.y}-plant`;
 export const TREE_SPOT_ID = /^t\d{1,2}$/;
 
 const MAX_BEDS = 8;
@@ -127,7 +124,7 @@ export function generateAreaPlanting(area: MapAreaData, buildings: readonly MapB
   const name = park.name ?? "the park";
   return {
     def: {
-      id: plantingMissionId(area.tile),
+      id: areaMissionId(area.tile, "plant"),
       title: `Green ${park.name ?? "the park"}`,
       summary: `Plant saplings in the empty beds in ${name}. Everyone here plants together, and it's faster with friends.`,
       rewardXp: 120,

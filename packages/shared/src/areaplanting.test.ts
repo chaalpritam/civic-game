@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PLANTING_MISSION_ID, TREE_SPOT_ID, generateAreaPlanting } from "./areaplanting";
+import { AREA_MISSION_ID } from "./areamissions";
+import { TREE_SPOT_ID, generateAreaPlanting } from "./areaplanting";
 import type { MapAreaData } from "./mapdata";
 
 // A 300 m area: a 60 m square park crossed by a footpath, a street to its south, and a café in one corner.
@@ -26,7 +27,8 @@ const area: MapAreaData = {
 test("plants beds in the named park, not the bigger patch of grass", () => {
   const p = generateAreaPlanting(area, area.buildings)!;
   assert.equal(p.def.title, "Green Natesan Park");
-  assert.match(p.def.id, PLANTING_MISSION_ID);
+  assert.match(p.def.id, AREA_MISSION_ID);
+  assert.equal(p.def.id, "47374-30373-plant");
   assert.ok(p.spots.length >= 3 && p.spots.length <= 8, `${p.spots.length} beds`);
   for (const s of p.spots) {
     assert.match(s.id, TREE_SPOT_ID);
