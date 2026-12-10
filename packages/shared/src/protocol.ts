@@ -3,10 +3,14 @@
  * Every message is { event, data } (the NestJS WsAdapter convention). The
  * server is authoritative for the shared world; clients only report their
  * own movement and intentions, which the server validates.
+ *
+ * Players share a room per map area (one zoom-16 tile, ~600 m across), named
+ * "<tile x>-<tile y>". Positions are local metres from that area's north-west
+ * corner, so the server never needs anyone's latitude and longitude.
  */
 
-import { CURRENT_CITY } from "./neighbourhoods";
 import { parseAppearance, type Appearance } from "./appearance";
+import { AREA_ZOOM, isValidTile, type TileId } from "./geo";
 
 // Append only: snapshot rows send the index.
 export const NET_ACTIONS = ["idle", "walk", "run", "jump", "fall", "interact", "ride"] as const;
@@ -17,8 +21,23 @@ export const SEND_HZ = 10;
 export const SNAPSHOT_HZ = 10;
 /** Remote players are drawn this far in the past, so there are two snapshots to blend between. */
 export const INTERPOLATION_DELAY_MS = 150;
-/** Most players in one neighbourhood at once. */
+/** Most players in one area at once. */
 export const MAX_PLAYERS_PER_WORLD = 50;
+
+/** A room: one map area, "<tile x>-<tile y>" at AREA_ZOOM. */
+export const AREA_ROOM_ID = /^\d{1,7}-\d{1,7}$/;
+export const areaRoomId = (tile: TileId) => `${tile.x}-${tile.y}`;
+
+export function parseAreaRoom(id: string): TileId | null {
+  if (!AREA_ROOM_ID.test(id)) return null;
+  const [x, y] = id.split("-").map(Number);
+  const tile = { z: AREA_ZOOM, x, y };
+  return isValidTile(tile) ? tile : null;
+}
+
+/** How far outside its area a reported position may stray (m); an area is at most ~612 m across. */
+const AREA_MIN = -40;
+const AREA_MAX = 660;
 
 /** Who a player is. Never includes an email address. */
 export interface NetPlayer {
@@ -72,6 +91,8 @@ export interface SharedWorld {
 }
 
 export type ClientMessage =
+  /** Move to another area's room (the player walked over its edge). */
+  | { event: "enter"; data: { area: string } }
   | { event: "move"; data: NetState }
   /** Start (active) or stop planting at a spot. */
   | { event: "plant"; data: { spot: string; active: boolean } }
@@ -101,9 +122,6 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const ID = /^[a-z0-9-]{1,40}$/;
 
-/** A reported position is clamped to the city, plus a little slack. */
-const SLACK = 10;
-const { minX, maxX, minZ, maxZ } = CURRENT_CITY.bounds;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function parseNetState(v: unknown): NetState | null {
@@ -111,7 +129,7 @@ export function parseNetState(v: unknown): NetState | null {
   if (!finite(v.f) || !finite(v.s) || !NET_ACTIONS.includes(v.a as NetAction)) return null;
   const [x, y, z] = v.p as number[];
   return {
-    p: [clamp(x, minX - SLACK, maxX + SLACK), clamp(y, -5, 40), clamp(z, minZ - SLACK, maxZ + SLACK)],
+    p: [clamp(x, AREA_MIN, AREA_MAX), clamp(y, -5, 40), clamp(z, AREA_MIN, AREA_MAX)],
     f: v.f % (Math.PI * 2),
     s: clamp(v.s, 0, 12),
     a: v.a as NetAction,
@@ -130,6 +148,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
   if (!isObject(msg) || !isObject(msg.data)) return null;
   const d = msg.data;
   switch (msg.event) {
+    case "enter":
+      return typeof d.area === "string" && parseAreaRoom(d.area) ? { event: "enter", data: { area: d.area } } : null;
     case "move": {
       const state = parseNetState(d);
       return state ? { event: "move", data: state } : null;

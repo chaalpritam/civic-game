@@ -1,12 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromRow, parseClientMessage, toRow } from "./protocol";
+import { fromRow, parseAreaRoom, parseClientMessage, toRow } from "./protocol";
 
 const move = (data: unknown) => JSON.stringify({ event: "move", data });
 
-test("accepts a valid move and clamps it to the world", () => {
+test("accepts a valid move and clamps it to the area", () => {
   const msg = parseClientMessage(move({ p: [500, 2, -300], f: 1, s: 30, a: "run" }));
-  assert.deepEqual(msg, { event: "move", data: { p: [240, 2, -90], f: 1, s: 12, a: "run" } });
+  assert.deepEqual(msg, { event: "move", data: { p: [500, 2, -40], f: 1, s: 12, a: "run" } });
+  const far = parseClientMessage(move({ p: [9000, 2, 9000], f: 1, s: 1, a: "walk" }));
+  assert.deepEqual(far?.data, { p: [660, 2, 660], f: 1, s: 1, a: "walk" });
+});
+
+test("rooms are real zoom-16 areas", () => {
+  assert.deepEqual(parseAreaRoom("47374-30373"), { z: 16, x: 47374, y: 30373 });
+  for (const bad of ["47374", "47374-99999", "-1-2", "1-2-3", "a-b", "47374-30373 "]) assert.equal(parseAreaRoom(bad), null, bad);
+  assert.deepEqual(parseClientMessage(JSON.stringify({ event: "enter", data: { area: "47374-30374" } })), {
+    event: "enter",
+    data: { area: "47374-30374" },
+  });
+  assert.equal(parseClientMessage(JSON.stringify({ event: "enter", data: { area: "../x" } })), null);
 });
 
 test("rejects malformed messages", () => {
